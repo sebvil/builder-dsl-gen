@@ -13,15 +13,19 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
     fun generate(): FileSpec {
         return FileSpec.builder(className).addKotlinDefaultImports()
-            .addType(
-                TypeSpec.classBuilder(className = className).addOriginatingKSFile(processedClassData.containingFile!!)
-                    .apply {
-                        processedClassData.properties.forEach { (propertyName, type) ->
-                            addProperty(
-                                PropertySpec.builder(propertyName, type).mutable().build()
-                            )
-                        }
-                    }.build()
-            ).build()
+            .add.build()
+    }
+
+    private fun FileSpec.Builder.addBuilderClass() {
+        addType(
+            TypeSpec.classBuilder(className = className).addOriginatingKSFile(processedClassData.containingFile!!)
+                .apply {
+                    processedClassData.properties.forEach { (propertyName, type) ->
+                        addProperty(
+                            PropertySpec.builder(propertyName, type).mutable().build()
+                        )
+                    }
+                }.build()
+        ).
     }
 }
