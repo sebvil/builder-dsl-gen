@@ -1,0 +1,22 @@
+Kotlin Toolchain version 0.14.1 (f53674b, 2026-11-19)
+running on Linux 7.2.15-76070215-generic jvm arch amd64
+
+00:01.109 INFO  :processor:compileJvm     Slf4jExtensionsKt         Compiling module 'processor' for platform 'jvm'...
+00:01.937 INFO  :processor:compileJvm     KotlinBuildToolsApiKt     Non-incremental compilation will be performed: Incremental compilation might be incorrect (KT-62686)
+00:04.460 INFO  :processor:compileJvm     MessagesKt                Compilation successful for 'processor' [jvm]
+00:04.491 INFO  :sample:kspJvm            Slf4jExtensionsKt         Running KSP on fragment 'main' of module 'sample'
+00:05.795 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] java.lang.NoSuchMethodError: 'boolean com.google.devtools.ksp.UtilsKt.validate(com.google.devtools.ksp.symbol.KSNode, kotlin.jvm.functions.Function2, com.google.devtools.ksp.ApiFeatures)'
+00:05.796 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at dev.sebvil.builderDslGen.BuilderDslProcessor.process$lambda$0(BuilderDslProcessor.kt:20)
+00:05.795 INFO  :sample:kspJvm            LoggingProcessOutputListener [ksp] e: [ksp] java.lang.NoSuchMethodError: 'boolean com.google.devtools.ksp.UtilsKt.validate(com.google.devtools.ksp.symbol.KSNode, kotlin.jvm.functions.Function2, com.google.devtools.ksp.ApiFeatures)'
+00:05.797 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at kotlin.sequences.FilteringSequence$iterator$1.calcNext(Sequences.kt:204)
+00:05.797 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at kotlin.sequences.FilteringSequence$iterator$1.hasNext(Sequences.kt:227)
+00:05.797 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at kotlin.sequences.FilteringSequence$iterator$1.calcNext(Sequences.kt:202)
+00:05.798 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at kotlin.sequences.FilteringSequence$iterator$1.hasNext(Sequences.kt:227)
+00:05.798 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at dev.sebvil.builderDslGen.BuilderDslProcessor.process(BuilderDslProcessor.kt:74)
+00:05.799 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at com.google.devtools.ksp.impl.KotlinSymbolProcessing.execute$lambda$4$0(KotlinSymbolProcessing.kt:623)
+00:05.799 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at ksp.com.google.devtools.ksp.common.IncrementalContextBase.closeFilesOnException(IncrementalContextBase.kt:424)
+00:05.800 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at com.google.devtools.ksp.impl.KotlinSymbolProcessing.execute(KotlinSymbolProcessing.kt:621)
+00:05.800 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at com.google.devtools.ksp.cmdline.KSPCommonMainKt.runWithArgs(KSPCommonMain.kt:62)
+00:05.800 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at com.google.devtools.ksp.cmdline.KSPJvmMain$Companion.main(KSPJvmMain.kt:13)
+00:05.800 ERROR :sample:kspJvm            LoggingProcessOutputListener [ksp] 	at com.google.devtools.ksp.cmdline.KSPJvmMain.main(KSPJvmMain.kt)
+00:05.859 ERROR                           MainKt                    Task ':sample:kspJvm' failed: KSP execution failed with exit code 1 (see errors above)

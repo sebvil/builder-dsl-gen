@@ -1,0 +1,10 @@
+Kotlin Toolchain version 0.14.1 (f53674b, 2026-11-19)
+running on Linux 7.2.15-76070215-generic jvm arch amd64
+
+00:00.745 INFO  :processor:compileJvm     Slf4jExtensionsKt         Compiling module 'processor' for platform 'jvm'...
+00:01.390 INFO  :processor:compileJvm     KotlinBuildToolsApiKt     Non-incremental compilation will be performed: Incremental compilation might be incorrect (KT-62686)
+00:03.113 INFO  :processor:compileJvm     MessagesKt                Compilation successful for 'processor' [jvm]
+00:03.137 INFO  :sample:kspJvm            Slf4jExtensionsKt         Running KSP on fragment 'main' of module 'sample'
+00:04.236 INFO  :sample:compileJvm        Slf4jExtensionsKt         Compiling module 'sample' for platform 'jvm'...
+00:04.265 INFO  :sample:compileJvm        KotlinBuildToolsApiKt     Non-incremental compilation will be performed: Unknown inputs changes
+00:04.541 INFO  :sample:compileJvm        MessagesKt                Compilation successful for 'sample' [jvm]

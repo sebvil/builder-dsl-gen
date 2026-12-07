@@ -1,0 +1,10 @@
+Kotlin Toolchain version 0.14.1 (f53674b, 2026-11-19)
+running on Linux 7.2.15-76070215-generic jvm arch amd64
+
+00:00.743 INFO  :processor:compileJvm     Slf4jExtensionsKt         Compiling module 'processor' for platform 'jvm'...
+00:01.417 INFO  :processor:compileJvm     KotlinBuildToolsApiKt     Non-incremental compilation will be performed: Incremental compilation might be incorrect (KT-62686)
+00:03.293 INFO  :processor:compileJvm     MessagesKt                Compilation successful for 'processor' [jvm]
+00:03.317 INFO  :sample:kspJvm            Slf4jExtensionsKt         Running KSP on fragment 'main' of module 'sample'
+00:04.347 INFO  :sample:kspJvm            LoggingProcessOutputListener [ksp] e: [ksp] /home/sebas/dev/src/builder-dsl-gen/sample/src/main.kt:4: Type Foo not supported
+00:04.348 INFO  :sample:kspJvm            LoggingProcessOutputListener [ksp] e: [ksp] /home/sebas/dev/src/builder-dsl-gen/sample/src/main.kt:4: Type Baz? not supported
+00:04.740 ERROR                           MainKt                    Task ':sample:kspJvm' failed: KSP execution failed with exit code 1 (see errors above)

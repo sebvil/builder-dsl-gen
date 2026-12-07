@@ -1,0 +1,12 @@
+product: jvm/app
+
+
+settings:
+  kotlin: 
+    ksp: 
+      version: 2.3.15
+      processors: 
+        - //processor
+
+dependencies:
+  - //annotations

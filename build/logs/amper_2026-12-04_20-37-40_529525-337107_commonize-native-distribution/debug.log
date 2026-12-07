@@ -1,0 +1,12 @@
+Kotlin Toolchain version 0.14.1 (f53674b, 2026-11-19)
+running on Linux 7.2.15-76070215-generic jvm arch amd64
+
+00:00.815 DEBUG                           MockProjectInitializer$DebugLogger Loaded text for file /home/sebas/dev/src/builder-dsl-gen/lib/module.yaml
+00:00.850 DEBUG                           MockProjectInitializer$DebugLogger Loaded text for file /home/sebas/dev/src/builder-dsl-gen/annotations/module.yaml
+00:01.060 DEBUG provideKotlinCompilerRuntime JdkProvider               JAVA_HOME is not set (or empty). The Kotlin Toolchain will provision a JDK instead.
+00:01.103 DEBUG provideKotlinCompilerRuntime IncrementalCache          [inc] 'jdk-provisioning_{"majorVersion":25}' is up-to-date according to state file at '/home/sebas/dev/src/builder-dsl-gen/build/incremental.state/jdk-provisioning___majorVersion__25_-a1d432fb5a'
+00:01.177 DEBUG provideKotlinNativeCompiler2.4.20 ExtractKt                 Skipping extract to /home/sebas/.cache/JetBrains/Kotlin/extract.cache/702534ec01-kotlin-native-prebuilt-2.4.20-linux-x86_64.tar.gz.d42296.d since flag file /home/sebas/.cache/JetBrains/Kotlin/extract.cache/702534ec01-kotlin-native-prebuilt-2.4.20-linux-x86_64.tar.gz.d42296.d.flag is correct
+00:01.184 DEBUG commonizeNativeDistribution IncrementalCache          [inc] 'resolve-org.jetbrains.kotlin-kotlin-klib-commonizer-embeddable-2.4.20' is up-to-date according to state file at '/home/sebas/dev/src/builder-dsl-gen/build/incremental.state/resolve-org.jetbrains.kotlin-kotlin-klib-commonize-50cd20ce21'
+00:01.186 INFO  commonizeNativeDistribution NativeDistributionCommonizerCache Calculating cache state for [CommonizerTarget(targetNameForCompiler=(ios_arm64, ios_simulator_arm64), dirName=(ios_arm64, ios_simulator_arm64), platforms=[KonanPlatform(nameForCompiler=ios_arm64), KonanPlatform(nameForCompiler=ios_simulator_arm64)])]
+00:01.187 INFO  commonizeNativeDistribution NativeDistributionCommonizerCache Cache hit: CommonizerTarget(targetNameForCompiler=(ios_arm64, ios_simulator_arm64), dirName=(ios_arm64, ios_simulator_arm64), platforms=[KonanPlatform(nameForCompiler=ios_arm64), KonanPlatform(nameForCompiler=ios_simulator_arm64)]) already commonized
+00:01.187 INFO  commonizeNativeDistribution NativeDistributionCommonizerCache All available targets are commonized already – nothing to do

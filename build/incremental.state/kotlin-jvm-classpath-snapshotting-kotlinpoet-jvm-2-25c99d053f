@@ -1,0 +1,19 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {},
+    "inputFiles": [
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/squareup/kotlinpoet-jvm/2.4.0/kotlinpoet-jvm-2.4.0.jar"
+    ],
+    "inputFilesState": {
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/squareup/kotlinpoet-jvm/2.4.0/kotlinpoet-jvm-2.4.0.jar": "size 371007 mtime 2026-10-08T00:21:55.149058252Z mode 436 owner sebas group sebas"
+    },
+    "outputValues": {},
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/ic-cache/classpath-snapshots/kotlinpoet-jvm-2.4.0.jar-b7c5d7041cb5bcf58f10fbc174a4a7f0214f196dd1eb6116eeb0ca76da2937bd-2.4.20.abi"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/ic-cache/classpath-snapshots/kotlinpoet-jvm-2.4.0.jar-b7c5d7041cb5bcf58f10fbc174a4a7f0214f196dd1eb6116eeb0ca76da2937bd-2.4.20.abi": "size 36950 mtime 2026-12-05T04:00:28.765673761Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

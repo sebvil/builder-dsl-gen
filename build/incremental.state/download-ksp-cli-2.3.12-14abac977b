@@ -1,0 +1,25 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {
+        "respositories": "https://repo1.maven.org/maven2|https://maven.google.com"
+    },
+    "inputFiles": [],
+    "inputFilesState": {},
+    "outputValues": {},
+    "outputFiles": [
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/google/devtools/ksp/symbol-processing-api/2.3.12/symbol-processing-api-2.3.12.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/google/devtools/ksp/symbol-processing-aa-embeddable/2.3.12/symbol-processing-aa-embeddable-2.3.12.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/google/devtools/ksp/symbol-processing-common-deps/2.3.12/symbol-processing-common-deps-2.3.12.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.3.20/kotlin-stdlib-2.3.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar"
+    ],
+    "outputFilesState": {
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/google/devtools/ksp/symbol-processing-aa-embeddable/2.3.12/symbol-processing-aa-embeddable-2.3.12.jar": "size 80992357 mtime 2026-12-05T04:00:48.429769632Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/google/devtools/ksp/symbol-processing-api/2.3.12/symbol-processing-api-2.3.12.jar": "size 114298 mtime 2026-12-05T02:42:11.298741087Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/google/devtools/ksp/symbol-processing-common-deps/2.3.12/symbol-processing-common-deps-2.3.12.jar": "size 124281 mtime 2026-12-05T04:00:45.717756409Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar": "size 17536 mtime 2026-09-15T03:06:56.109104617Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.3.20/kotlin-stdlib-2.3.20.jar": "size 1804720 mtime 2026-11-22T21:29:14.266349759Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

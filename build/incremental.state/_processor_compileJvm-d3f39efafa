@@ -1,0 +1,62 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {
+        "java.annotation.processor.generated.dir": "/home/sebas/dev/src/builder-dsl-gen/build/generated/processor/jvm/src/apt/java",
+        "jdk.home": "/home/sebas/.cache/JetBrains/Kotlin/extract.cache/5d18adf389-OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz.9f83cb.d/jdk-25.0.5.1+2",
+        "jdk.version": "25.0.5.1",
+        "plugins.config": "[]",
+        "target.platforms": "ANDROID, JVM",
+        "task.output.root": "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm",
+        "toolchains.identifiy": "2.4.20",
+        "user.settings": "{\"kotlin\":{\"compilerVersion\":\"2.4.20\",\"languageVersion\":null,\"apiVersion\":null,\"compileIncrementally\":true,\"allWarningsAsErrors\":false,\"suppressWarnings\":false,\"explicitApi\":\"Disable\",\"debug\":null,\"optimization\":null,\"verbose\":false,\"progressiveMode\":false,\"linkerOptions\":[],\"languageFeatures\":[],\"optIns\":[],\"storeJavaParameterNames\":false,\"freeCompilerArgs\":[],\"compilerPlugins\":[]},\"jvmRelease\":25,\"java\":{\"freeCompilerArgs\":[],\"annotationProcessorOptions\":{},\"compileIncrementally\":false}}"
+    },
+    "inputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/processor/src",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/src@jvm",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/resources",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/resources@jvm",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/google/devtools/ksp/symbol-processing-api/2.3.15/symbol-processing-api-2.3.15.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/squareup/kotlinpoet-ksp/2.4.0/kotlinpoet-ksp-2.4.0.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/squareup/kotlinpoet-jvm/2.4.0/kotlinpoet-jvm-2.4.0.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar"
+    ],
+    "inputFilesState": {
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/google/devtools/ksp/symbol-processing-api/2.3.15/symbol-processing-api-2.3.15.jar": "size 129124 mtime 2026-12-05T02:42:38.527196352Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/squareup/kotlinpoet-jvm/2.4.0/kotlinpoet-jvm-2.4.0.jar": "size 371007 mtime 2026-10-08T00:21:55.149058252Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/com/squareup/kotlinpoet-ksp/2.4.0/kotlinpoet-ksp-2.4.0.jar": "size 38607 mtime 2026-12-05T03:39:22.10763122Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar": "size 17536 mtime 2026-09-15T03:06:56.109104617Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar": "size 1853314 mtime 2026-09-15T03:25:06.277325867Z mode 436 owner sebas group sebas",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/META-INF/annotations.kotlin_module": "size 24 mtime 2026-12-07T21:58:06.523359145Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/dev/sebvil/builderDslGen/Builder.class": "size 751 mtime 2026-12-07T21:58:06.523033358Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/dev/sebvil/builderDslGen/Required.class": "size 769 mtime 2026-12-07T21:58:06.52324416Z",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/resources/META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider": "size 52 mtime 2026-12-05T03:51:30.824Z",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/resources@jvm": "MISSING",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/src/dev/sebvil/builderDslGen/BuilderDslGenerator.kt": "size 1084 mtime 2026-12-05T05:07:51.171Z",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/src/dev/sebvil/builderDslGen/BuilderDslProcessor.kt": "size 5179 mtime 2026-12-07T21:58:02.928Z",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/src/dev/sebvil/builderDslGen/BuilderDslProcessorProvider.kt": "size 463 mtime 2026-12-05T04:05:24.194Z",
+        "/home/sebas/dev/src/builder-dsl-gen/processor/src@jvm": "MISSING"
+    },
+    "outputValues": {
+        "jvmCompilerBuildProblems": "[]"
+    },
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/resources-output"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/META-INF/processor.kotlin_module": "size 24 mtime 2026-12-07T21:58:08.206578923Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslGenerator.class": "size 5807 mtime 2026-12-07T21:58:08.204887174Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessor$DataClassVisitor$visitClassDeclaration$$inlined$filterIsInstance$1.class": "size 2042 mtime 2026-12-07T21:58:08.20516042Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessor$DataClassVisitor.class": "size 11682 mtime 2026-12-07T21:58:08.205109842Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessor$process$$inlined$filterIsInstance$1.class": "size 1866 mtime 2026-12-07T21:58:08.205051346Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessor.class": "size 7804 mtime 2026-12-07T21:58:08.204998373Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessorProvider.class": "size 1783 mtime 2026-12-07T21:58:08.206451128Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/ProcessedClassData.class": "size 4897 mtime 2026-12-07T21:58:08.205228477Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/ProcessedProperty.class": "size 3510 mtime 2026-12-07T21:58:08.206388108Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/resources-output/META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider": "size 52 mtime 2026-12-07T21:58:08.281256282Z"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

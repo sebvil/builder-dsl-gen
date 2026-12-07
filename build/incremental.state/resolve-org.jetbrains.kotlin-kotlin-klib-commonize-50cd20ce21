@@ -1,0 +1,31 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {},
+    "inputFiles": [],
+    "inputFilesState": {},
+    "outputValues": {},
+    "outputFiles": [
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-klib-commonizer-embeddable/2.4.20/kotlin-klib-commonizer-embeddable-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-compiler-embeddable/2.4.20/kotlin-compiler-embeddable-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-build-tools-api/2.4.20/kotlin-build-tools-api-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-script-runtime/2.4.20/kotlin-script-runtime-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-reflect/1.6.10/kotlin-reflect-1.6.10.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-daemon-embeddable/2.4.20/kotlin-daemon-embeddable-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar"
+    ],
+    "outputFilesState": {
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar": "size 29371 mtime 2026-09-15T03:07:09.503363004Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-build-tools-api/2.4.20/kotlin-build-tools-api-2.4.20.jar": "size 468126 mtime 2026-09-15T03:32:47.646503278Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-compiler-embeddable/2.4.20/kotlin-compiler-embeddable-2.4.20.jar": "size 58593245 mtime 2026-09-15T03:32:47.696253909Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-daemon-embeddable/2.4.20/kotlin-daemon-embeddable-2.4.20.jar": "size 393409 mtime 2026-09-15T03:32:47.730417495Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-klib-commonizer-embeddable/2.4.20/kotlin-klib-commonizer-embeddable-2.4.20.jar": "size 3844111 mtime 2026-12-03T20:55:42.955419054Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-reflect/1.6.10/kotlin-reflect-1.6.10.jar": "size 3038560 mtime 2026-09-15T03:32:47.38925196Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-script-runtime/2.4.20/kotlin-script-runtime-2.4.20.jar": "size 46531 mtime 2026-09-15T03:32:47.648522924Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar": "size 1853314 mtime 2026-09-15T03:25:06.277325867Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar": "size 1548360 mtime 2026-09-15T03:32:46.93224906Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

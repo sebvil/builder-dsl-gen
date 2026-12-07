@@ -1,0 +1,4 @@
+/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/kotlin/FooBuilder.kt
+/home/sebas/dev/src/builder-dsl-gen/sample/src/main.kt
+/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/kotlin/BazBuilder.kt
+/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/kotlin/BarBuilder.kt

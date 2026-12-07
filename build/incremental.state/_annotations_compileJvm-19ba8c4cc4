@@ -1,0 +1,43 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {
+        "java.annotation.processor.generated.dir": "/home/sebas/dev/src/builder-dsl-gen/build/generated/annotations/jvm/src/apt/java",
+        "jdk.home": "/home/sebas/.cache/JetBrains/Kotlin/extract.cache/5d18adf389-OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz.9f83cb.d/jdk-25.0.5.1+2",
+        "jdk.version": "25.0.5.1",
+        "plugins.config": "[]",
+        "target.platforms": "ANDROID, JVM",
+        "task.output.root": "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm",
+        "toolchains.identifiy": "2.4.20",
+        "user.settings": "{\"kotlin\":{\"compilerVersion\":\"2.4.20\",\"languageVersion\":null,\"apiVersion\":null,\"compileIncrementally\":true,\"allWarningsAsErrors\":false,\"suppressWarnings\":false,\"explicitApi\":\"Disable\",\"debug\":null,\"optimization\":null,\"verbose\":false,\"progressiveMode\":false,\"linkerOptions\":[],\"languageFeatures\":[],\"optIns\":[],\"storeJavaParameterNames\":false,\"freeCompilerArgs\":[],\"compilerPlugins\":[]},\"jvmRelease\":25,\"java\":{\"freeCompilerArgs\":[],\"annotationProcessorOptions\":{},\"compileIncrementally\":false}}"
+    },
+    "inputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/src",
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/src@jvm",
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/resources",
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/resources@jvm",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar"
+    ],
+    "inputFilesState": {
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar": "size 17536 mtime 2026-09-15T03:06:56.109104617Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar": "size 1853314 mtime 2026-09-15T03:25:06.277325867Z mode 436 owner sebas group sebas",
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/resources": "MISSING",
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/resources@jvm": "MISSING",
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/src/dev/sebvil/builderDslGen/Builder.kt": "size 91 mtime 2026-12-05T04:00:24.382Z",
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/src/dev/sebvil/builderDslGen/Required.kt": "size 102 mtime 2026-12-07T21:58:02.863Z",
+        "/home/sebas/dev/src/builder-dsl-gen/annotations/src@jvm": "MISSING"
+    },
+    "outputValues": {
+        "jvmCompilerBuildProblems": "[]"
+    },
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/META-INF/annotations.kotlin_module": "size 24 mtime 2026-12-07T21:58:06.523359145Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/dev/sebvil/builderDslGen/Builder.class": "size 751 mtime 2026-12-07T21:58:06.523033358Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/dev/sebvil/builderDslGen/Required.class": "size 769 mtime 2026-12-07T21:58:06.52324416Z"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}
