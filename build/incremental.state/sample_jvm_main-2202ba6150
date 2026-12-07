@@ -1,0 +1,27 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {
+        "dependencies": "org.jetbrains.kotlin:kotlin-stdlib:2.4.20|org.jetbrains.kotlin:kotlin-stdlib:2.4.20",
+        "excludedDependencies": "",
+        "repositories": "https://repo1.maven.org/maven2|https://maven.google.com",
+        "resolveNativeTarget": "",
+        "resolvePlatform": "jvm",
+        "resolveWasmTarget": "",
+        "userCacheRoot": "/home/sebas/.cache/JetBrains/Kotlin"
+    },
+    "inputFiles": [],
+    "inputFilesState": {},
+    "outputValues": {
+        "serializedOutput": "{\"compileClasspath\":[\"/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar\",\"/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar\"],\"runtimeClasspath\":[\"/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar\",\"/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar\"],\"coordinateOverridesForPublishing\":{}}"
+    },
+    "outputFiles": [
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar"
+    ],
+    "outputFilesState": {
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar": "size 17536 mtime 2026-09-15T03:06:56.109104617Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar": "size 1853314 mtime 2026-09-15T03:25:06.277325867Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

@@ -1,0 +1,19 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {},
+    "inputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/classes/ksp"
+    ],
+    "inputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/classes/ksp": "EMPTY DIR"
+    },
+    "outputValues": {},
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/ic-cache/classpath-snapshots/classes-ksp-fb2c7faa59d801e62ce18f5ea077a77ecf26f3328a8b846faaa376cc8da7c679-2.4.20.abi"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/ic-cache/classpath-snapshots/classes-ksp-fb2c7faa59d801e62ce18f5ea077a77ecf26f3328a8b846faaa376cc8da7c679-2.4.20.abi": "size 4 mtime 2026-12-05T04:00:49.76821425Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

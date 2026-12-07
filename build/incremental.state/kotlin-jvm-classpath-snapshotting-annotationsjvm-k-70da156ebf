@@ -1,0 +1,21 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {},
+    "inputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output"
+    ],
+    "inputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/META-INF/annotations.kotlin_module": "size 24 mtime 2026-12-07T21:58:06.523359145Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/dev/sebvil/builderDslGen/Builder.class": "size 751 mtime 2026-12-07T21:58:06.523033358Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/dev/sebvil/builderDslGen/Required.class": "size 769 mtime 2026-12-07T21:58:06.52324416Z"
+    },
+    "outputValues": {},
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/ic-cache/classpath-snapshots/annotationsjvm-kotlin-output-c93df3303c6eed3e93873caca8c0bddafbb3bf63c9ae72e825042ed70f60aac2-2.4.20.abi"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/ic-cache/classpath-snapshots/annotationsjvm-kotlin-output-c93df3303c6eed3e93873caca8c0bddafbb3bf63c9ae72e825042ed70f60aac2-2.4.20.abi": "size 1580 mtime 2026-12-07T21:58:06.670214223Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

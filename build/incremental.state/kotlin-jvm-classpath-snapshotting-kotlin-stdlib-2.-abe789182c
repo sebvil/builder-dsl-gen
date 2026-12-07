@@ -1,0 +1,19 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {},
+    "inputFiles": [
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar"
+    ],
+    "inputFilesState": {
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar": "size 1853314 mtime 2026-09-15T03:25:06.277325867Z mode 436 owner sebas group sebas"
+    },
+    "outputValues": {},
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/ic-cache/classpath-snapshots/kotlin-stdlib-2.4.20.jar-fe56bbb734620417aa21286f9660e391f0b33296ff082c4e935d3cde2e75a17a-2.4.20.abi"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/ic-cache/classpath-snapshots/kotlin-stdlib-2.4.20.jar-fe56bbb734620417aa21286f9660e391f0b33296ff082c4e935d3cde2e75a17a-2.4.20.abi": "size 273025 mtime 2026-12-05T04:00:26.547662947Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

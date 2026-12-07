@@ -1,0 +1,33 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {
+        "inputDirsDestPaths": "[., .]",
+        "jarConfig": "{}",
+        "outputJarPath": "/home/sebas/dev/src/builder-dsl-gen/build/tasks/_processor_jarJvm/processor-jvm.jar"
+    },
+    "inputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/resources-output"
+    ],
+    "inputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/META-INF/processor.kotlin_module": "size 24 mtime 2026-12-07T21:58:08.206578923Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslGenerator.class": "size 5807 mtime 2026-12-07T21:58:08.204887174Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessor$DataClassVisitor$visitClassDeclaration$$inlined$filterIsInstance$1.class": "size 2042 mtime 2026-12-07T21:58:08.20516042Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessor$DataClassVisitor.class": "size 11682 mtime 2026-12-07T21:58:08.205109842Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessor$process$$inlined$filterIsInstance$1.class": "size 1866 mtime 2026-12-07T21:58:08.205051346Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessor.class": "size 7804 mtime 2026-12-07T21:58:08.204998373Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/BuilderDslProcessorProvider.class": "size 1783 mtime 2026-12-07T21:58:08.206451128Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/ProcessedClassData.class": "size 4897 mtime 2026-12-07T21:58:08.205228477Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/kotlin-output/dev/sebvil/builderDslGen/ProcessedProperty.class": "size 3510 mtime 2026-12-07T21:58:08.206388108Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/processorjvm/resources-output/META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider": "size 52 mtime 2026-12-07T21:58:08.281256282Z"
+    },
+    "outputValues": {},
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/tasks/_processor_jarJvm/processor-jvm.jar"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/tasks/_processor_jarJvm/processor-jvm.jar": "size 18883 mtime 2026-12-07T21:58:08.28925631Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

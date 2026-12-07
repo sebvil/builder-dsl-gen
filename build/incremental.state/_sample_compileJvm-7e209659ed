@@ -1,0 +1,58 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {
+        "java.annotation.processor.generated.dir": "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/apt/java",
+        "jdk.home": "/home/sebas/.cache/JetBrains/Kotlin/extract.cache/5d18adf389-OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz.9f83cb.d/jdk-25.0.5.1+2",
+        "jdk.version": "25.0.5.1",
+        "plugins.config": "[]",
+        "target.platforms": "JVM",
+        "task.output.root": "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm",
+        "toolchains.identifiy": "2.4.20",
+        "user.settings": "{\"kotlin\":{\"compilerVersion\":\"2.4.20\",\"languageVersion\":null,\"apiVersion\":null,\"compileIncrementally\":true,\"allWarningsAsErrors\":false,\"suppressWarnings\":false,\"explicitApi\":\"Disable\",\"debug\":null,\"optimization\":null,\"verbose\":false,\"progressiveMode\":false,\"linkerOptions\":[],\"languageFeatures\":[],\"optIns\":[],\"storeJavaParameterNames\":false,\"freeCompilerArgs\":[],\"compilerPlugins\":[]},\"jvmRelease\":25,\"java\":{\"freeCompilerArgs\":[],\"annotationProcessorOptions\":{},\"compileIncrementally\":false}}"
+    },
+    "inputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/sample/src",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/kotlin",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/java",
+        "/home/sebas/dev/src/builder-dsl-gen/sample/resources",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/resources/ksp",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/classes/ksp"
+    ],
+    "inputFilesState": {
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/annotations/13.0/annotations-13.0.jar": "size 17536 mtime 2026-09-15T03:06:56.109104617Z mode 436 owner sebas group sebas",
+        "/home/sebas/.cache/JetBrains/Kotlin/.m2.cache/org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar": "size 1853314 mtime 2026-09-15T03:25:06.277325867Z mode 436 owner sebas group sebas",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/META-INF/annotations.kotlin_module": "size 24 mtime 2026-12-05T04:00:28.55775936Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/annotationsjvm/kotlin-output/dev/sebvil/builderDslGen/Builder.class": "size 751 mtime 2026-12-05T04:00:28.556982112Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/classes/ksp": "EMPTY DIR",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/resources/ksp": "EMPTY DIR",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/java": "EMPTY DIR",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/kotlin/BarBuilder.kt": "size 24 mtime 2026-12-05T05:01:09.314271821Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/kotlin/BazBuilder.kt": "size 24 mtime 2026-12-05T05:01:09.326040697Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/generated/sample/main/src/ksp/kotlin/FooBuilder.kt": "size 24 mtime 2026-12-05T05:01:09.322678043Z",
+        "/home/sebas/dev/src/builder-dsl-gen/sample/resources": "MISSING",
+        "/home/sebas/dev/src/builder-dsl-gen/sample/src/main.kt": "size 259 mtime 2026-12-05T05:01:07.493Z"
+    },
+    "outputValues": {
+        "jvmCompilerBuildProblems": "[]"
+    },
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/resources-output"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/Bar.class": "size 3290 mtime 2026-12-05T04:23:07.977394643Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/BarBuilder.class": "size 466 mtime 2026-12-05T04:23:07.977271031Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/Baz.class": "size 2135 mtime 2026-12-05T04:23:07.977464399Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/BazBuilder.class": "size 466 mtime 2026-12-05T04:23:07.977318017Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/Foo.class": "size 2419 mtime 2026-12-05T04:23:07.977431635Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/FooBuilder.class": "size 466 mtime 2026-12-05T04:23:07.977339668Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/META-INF/sample.kotlin_module": "size 36 mtime 2026-12-05T04:23:07.977550319Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/MainKt.class": "size 645 mtime 2026-12-05T04:23:07.977483366Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/resources-output": "EMPTY DIR"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}

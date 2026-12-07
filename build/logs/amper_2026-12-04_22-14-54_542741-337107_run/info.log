@@ -1,0 +1,11 @@
+Kotlin Toolchain version 0.14.1 (f53674b, 2026-11-19)
+running on Linux 7.2.15-76070215-generic jvm arch amd64
+
+00:01.013 INFO  :processor:compileJvm     Slf4jExtensionsKt         Compiling module 'processor' for platform 'jvm'...
+00:01.852 INFO  :processor:compileJvm     KotlinBuildToolsApiKt     Non-incremental compilation will be performed: Incremental compilation might be incorrect (KT-62686)
+00:04.265 INFO  :processor:compileJvm     MessagesKt                Compilation successful for 'processor' [jvm]
+00:04.301 INFO  :sample:kspJvm            Slf4jExtensionsKt         Running KSP on fragment 'main' of module 'sample'
+00:05.786 INFO  :sample:kspJvm            LoggingProcessOutputListener [ksp] e: [ksp] processed class: ProcessedClassData(className=Bar, properties=[bar, foo, baz])
+00:05.793 INFO  :sample:kspJvm            LoggingProcessOutputListener [ksp] e: [ksp] processed class: ProcessedClassData(className=Foo, properties=[foo])
+00:05.809 INFO  :sample:kspJvm            LoggingProcessOutputListener [ksp] e: [ksp] processed class: ProcessedClassData(className=Baz, properties=[baz])
+00:06.296 ERROR                           MainKt                    Task ':sample:kspJvm' failed: KSP execution failed with exit code 1 (see errors above)

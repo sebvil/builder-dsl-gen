@@ -1,0 +1,32 @@
+{
+    "codeVersion": "0.14.1",
+    "inputValues": {
+        "inputDirsDestPaths": "[., .]",
+        "jarConfig": "{\"mainClassFqn\":\"MainKt\"}",
+        "outputJarPath": "/home/sebas/dev/src/builder-dsl-gen/build/tasks/_sample_jarJvm/sample-jvm.jar"
+    },
+    "inputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/resources-output"
+    ],
+    "inputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/Bar.class": "size 3290 mtime 2026-12-05T04:23:07.977394643Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/BarBuilder.class": "size 466 mtime 2026-12-05T04:23:07.977271031Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/Baz.class": "size 2135 mtime 2026-12-05T04:23:07.977464399Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/BazBuilder.class": "size 466 mtime 2026-12-05T04:23:07.977318017Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/Foo.class": "size 2419 mtime 2026-12-05T04:23:07.977431635Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/FooBuilder.class": "size 466 mtime 2026-12-05T04:23:07.977339668Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/META-INF/sample.kotlin_module": "size 36 mtime 2026-12-05T04:23:07.977550319Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/kotlin-output/MainKt.class": "size 645 mtime 2026-12-05T04:23:07.977483366Z",
+        "/home/sebas/dev/src/builder-dsl-gen/build/artifacts/CompiledJvmArtifact/samplejvm/resources-output": "EMPTY DIR"
+    },
+    "outputValues": {},
+    "outputFiles": [
+        "/home/sebas/dev/src/builder-dsl-gen/build/tasks/_sample_jarJvm/sample-jvm.jar"
+    ],
+    "outputFilesState": {
+        "/home/sebas/dev/src/builder-dsl-gen/build/tasks/_sample_jarJvm/sample-jvm.jar": "size 7164 mtime 2026-12-05T04:23:08.034267729Z mode 436 owner sebas group sebas"
+    },
+    "excludedOutputFiles": [],
+    "dynamicInputs": {}
+}
