@@ -32,7 +32,7 @@ import com.squareup.kotlinpoet.ksp.writeTo
 class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogger) : SymbolProcessor {
     override fun process(resolver: Resolver): List<KSAnnotated> {
         resolver
-            .getSymbolsWithAnnotation(Builder::class.java.canonicalName)
+            .getSymbolsWithAnnotation(Builder::class.java.canonicalName!!)
             .filter {
                 it.validate(
                     apiFeatures = buildApiFeatures {
