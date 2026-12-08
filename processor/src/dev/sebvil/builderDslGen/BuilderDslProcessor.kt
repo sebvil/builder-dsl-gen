@@ -11,7 +11,7 @@ import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSNode
-import com.google.devtools.ksp.symbol.KSPropertyDeclaration
+import com.google.devtools.ksp.symbol.KSValueParameter
 import com.google.devtools.ksp.symbol.Modifier
 import com.google.devtools.ksp.validate
 import com.google.devtools.ksp.visitor.KSDefaultVisitor
@@ -66,7 +66,7 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
                 logger.error("Class $classDeclaration must be a data class", symbol = classDeclaration)
                 return data
             }
-            val processData = classDeclaration.declarations.filterIsInstance<KSPropertyDeclaration>()
+            val processData = classDeclaration.primaryConstructor!!.parameters
                 .fold(initial = data) { acc, property ->
                     property.accept(this, acc)
                 }
@@ -84,11 +84,11 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
         }
 
         @OptIn(KspExperimental::class)
-        override fun visitPropertyDeclaration(
-            property: KSPropertyDeclaration,
+        override fun visitValueParameter(
+            valueParameter: KSValueParameter,
             data: ProcessedClassData
         ): ProcessedClassData {
-            val propertyType = property.type.toTypeName()
+            val propertyType = valueParameter.type.toTypeName()
             val supportedSymbols = listOf(
                 STRING, BOOLEAN, INT, LONG, LIST, SET, MAP
             )
@@ -97,25 +97,25 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
                 in supportedSymbols.map { it.copy(nullable = true) } -> propertyType
 
                 is ClassName -> {
-                    if (!property.type.resolve().declaration.isAnnotationPresent(Builder::class)) {
+                    if (!valueParameter.type.resolve().declaration.isAnnotationPresent(Builder::class)) {
                         logger.error(
                             "Type $propertyType must be a primitive, collection, or @Builder annotated class",
-                            symbol = property
+                            symbol = valueParameter
                         )
                     }
                     propertyType
                 }
 
                 else -> {
-                    logger.error("Type $propertyType not supported", symbol = property)
+                    logger.error("Type $propertyType not supported", symbol = valueParameter)
                     return data
                 }
             }
             return data.copy(
                 properties = data.properties + ProcessedProperty(
-                    name = property.simpleName.asString(),
+                    name = valueParameter.name!!.asString(),
                     typeName = type,
-                    required = property.isAnnotationPresent(Required::class)
+                    isRequired = valueParameter.isAnnotationPresent(Required::class)
                 )
             )
         }
@@ -131,5 +131,5 @@ data class ProcessedClassData(
 data class ProcessedProperty(
     val name: String,
     val typeName: TypeName,
-    val required: Boolean
+    val isRequired: Boolean
 )
