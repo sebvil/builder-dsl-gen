@@ -1,23 +1,66 @@
 import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
+import dev.sebvil.builderDslGen.Required
 import io.kotest.matchers.shouldBe
 
 val BasicBuilderTest by testSuite {
-    test("a") {
 
-    }
-
-    testSuite("builder produces right data class when all properties are set") {
+    testSuite("Builder produces right data class when all properties are set") {
         listOf(
-            Bar(intProperty = 0, stringProperty = ""),
-            Bar(intProperty = 1, stringProperty = ""),
-            Bar(intProperty = 0, stringProperty = "hello")
+            BasicClass(intProperty = 0, stringProperty = ""),
+            BasicClass(intProperty = 1, stringProperty = ""),
+            BasicClass(intProperty = 0, stringProperty = "hello")
         ).forEach { dataClass ->
             test("for $dataClass") {
-                BarBuilder().apply {
+                BasicClassBuilder().apply {
                     intProperty = dataClass.intProperty
                     stringProperty = dataClass.stringProperty
                 }.build() shouldBe dataClass
+            }
+        }
+    }
+
+    testSuite("DSL produces right data class when all properties are set") {
+        listOf(
+            BasicClass(intProperty = 0, stringProperty = ""),
+            BasicClass(intProperty = 1, stringProperty = ""),
+            BasicClass(intProperty = 0, stringProperty = "hello")
+        ).forEach { dataClass ->
+            test("for $dataClass") {
+                buildBasicClass {
+                    intProperty = dataClass.intProperty
+                    stringProperty = dataClass.stringProperty
+                } shouldBe dataClass
+            }
+        }
+    }
+
+    testSuite("with required field") {
+        testSuite("Builder produces right data class when all properties are set") {
+            listOf(
+                RequiredFieldClass(intProperty = 0, stringProperty = ""),
+                RequiredFieldClass(intProperty = 1, stringProperty = ""),
+                RequiredFieldClass(intProperty = 0, stringProperty = "hello")
+            ).forEach { dataClass ->
+                test("for $dataClass") {
+                    RequiredFieldClassBuilder(intProperty = dataClass.intProperty).apply {
+                        stringProperty = dataClass.stringProperty
+                    }.build() shouldBe dataClass
+                }
+            }
+        }
+
+        testSuite("DSL produces right data class when all properties are set") {
+            listOf(
+                RequiredFieldClass(intProperty = 0, stringProperty = ""),
+                RequiredFieldClass(intProperty = 1, stringProperty = ""),
+                RequiredFieldClass(intProperty = 0, stringProperty = "hello")
+            ).forEach { dataClass ->
+                test("for $dataClass") {
+                    buildRequiredFieldClass(intProperty = dataClass.intProperty) {
+                        stringProperty = dataClass.stringProperty
+                    } shouldBe dataClass
+                }
             }
         }
     }
@@ -26,7 +69,13 @@ val BasicBuilderTest by testSuite {
 }
 
 @Builder
-data class Bar(
+data class BasicClass(
     val intProperty: Int,
+    val stringProperty: String,
+)
+
+@Builder
+data class RequiredFieldClass(
+    @Required val intProperty: Int,
     val stringProperty: String,
 )
