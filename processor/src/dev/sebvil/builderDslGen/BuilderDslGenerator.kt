@@ -7,11 +7,13 @@ import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.LambdaTypeName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.PropertySpec
-import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.UNIT
 import com.squareup.kotlinpoet.buildCodeBlock
 import com.squareup.kotlinpoet.ksp.addOriginatingKSFile
+import dev.sebvil.builderDslGen.model.ProcessedClassData
+import dev.sebvil.builderDslGen.model.PropertyType
+import dev.sebvil.builderDslGen.model.getDefault
 
 class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
@@ -41,15 +43,15 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     }
 
     private fun TypeSpec.Builder.addProperties() {
-        properties.forEach { (propertyName, type, isRequired) ->
+        properties.forEach { (name, propertyType, isRequired) ->
             addProperty(
-                PropertySpec.builder(propertyName, type.copy(nullable = type.isNullable || !isRequired))
+                PropertySpec.builder(name, propertyType.typeName)
                     .mutable(mutable = !isRequired).apply {
                         if (isRequired) {
-                            initializer("%L", propertyName)
-                        } else {
-                            initializer("null")
+                            initializer("%L", name)
+                            return@apply
                         }
+                        initializer(codeBlock = propertyType.getDefaultValue())
                     }
                     .build()
             )
@@ -70,11 +72,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                     val codeBlock: CodeBlock = buildCodeBlock {
                         indent()
                         properties.forEach {
-                            if (it.typeName.isNullable || it.isRequired) {
-                                addStatement("%L = %L,", it.name, it.name)
-                            } else {
-                                addStatement("%L = %L!!,", it.name, it.name)
-                            }
+                            addStatement("%L = %L,", it.name, it.name)
                         }
                         unindent()
                         addStatement(")")
@@ -115,11 +113,56 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
     private fun FunSpec.Builder.addRequiredParams(): FunSpec.Builder {
         return apply {
-            properties.filter { it.isRequired }.forEach { (propertyName, type, _) ->
+            properties.filter { it.isRequired }.forEach { (name, propertyType, _) ->
                 addParameter(
-                    ParameterSpec.builder(propertyName, type).build()
+                    ParameterSpec.builder(name = name, type = propertyType.typeName)
+                        .defaultValue(propertyType.getDefaultValue()).build()
                 )
             }
         }
     }
+}
+
+fun PropertyType.getDefaultValue(): CodeBlock {
+    return when (this) {
+        is PropertyType.StringType -> {
+            val default = getDefault()
+            if (default == null) CodeBlock.of("null") else CodeBlock.of("%S", default)
+        }
+
+        is PropertyType.CharType -> {
+            val default = getDefault()
+            if (default == null) CodeBlock.of("null") else CodeBlock.of("Char(%L)", default.code)
+        }
+
+        is PropertyType.FloatType -> {
+            val default = getDefault()
+            if (default == null) CodeBlock.of("null") else CodeBlock.of("%Lf", default)
+        }
+
+        is PropertyType.UByteType -> {
+            val default = getDefault()
+            if (default == null) CodeBlock.of("null") else CodeBlock.of("%Lu", default)
+        }
+
+        is PropertyType.UShortType -> {
+            val default = getDefault()
+            if (default == null) CodeBlock.of("null") else CodeBlock.of("%Lu", default)
+        }
+
+        is PropertyType.UIntType -> {
+            val default = getDefault()
+            if (default == null) CodeBlock.of("null") else CodeBlock.of("%Lu", default)
+        }
+
+        is PropertyType.ULongType -> {
+            val default = getDefault()
+            if (default == null) CodeBlock.of("null") else CodeBlock.of("%Lu", default)
+        }
+
+        is PropertyType.Primitive<*> -> {
+            CodeBlock.of("%L", getDefault())
+        }
+    }
+
 }
