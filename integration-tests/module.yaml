@@ -2,6 +2,9 @@ product:
   type: lib
   platforms:
     - jvm
+  
+apply: 
+  - //templates/tests.module-template.yaml
 
 settings:
   kotlin:
@@ -13,17 +16,3 @@ settings:
 
 test-dependencies:
   - //annotations
-  - de.infix.testBalloon:testBalloon-framework-core:1.2.0
-  - io.kotest:kotest-assertions-core:6.2.7
-
-
-test-settings:
-  jvm:
-    test:
-      extraEnvironment:
-        - TESTBALLOON_INCLUDE_PATTERNS: '*'
-  kotlin:
-    version: 2.5.0
-    compilerPlugins:
-      - id: de.infix.testBalloon
-        dependency: de.infix.testBalloon:testBalloon-compiler-plugin:1.2.0
