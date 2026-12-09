@@ -1,5 +1,6 @@
 package dev.sebvil.builderDslGen
 
+import com.google.devtools.ksp.ApiFeatures
 import com.google.devtools.ksp.KspExperimental
 import com.google.devtools.ksp.buildApiFeatures
 import com.google.devtools.ksp.isAnnotationPresent
@@ -30,15 +31,15 @@ import com.squareup.kotlinpoet.ksp.toTypeName
 import com.squareup.kotlinpoet.ksp.writeTo
 
 class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogger) : SymbolProcessor {
+    override val apiFeatures: ApiFeatures = buildApiFeatures {
+        enableBackingFields = true
+        enableContextParameters = true
+    }
     override fun process(resolver: Resolver): List<KSAnnotated> {
         resolver
             .getSymbolsWithAnnotation(Builder::class.java.canonicalName!!)
             .filter {
-                it.validate(
-                    apiFeatures = buildApiFeatures {
-                        enableBackingFields = true
-                        enableContextParameters = true
-                    })
+                it.validate(apiFeatures = apiFeatures)
             }
             .filterIsInstance<KSClassDeclaration>()
             .forEach {
@@ -54,10 +55,7 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
         return emptyList()
     }
 
-    inner class DataClassVisitor : KSDefaultVisitor<ProcessedClassData, ProcessedClassData>(buildApiFeatures {
-        enableBackingFields = true
-        enableContextParameters = true
-    }) {
+    inner class DataClassVisitor : KSDefaultVisitor<ProcessedClassData, ProcessedClassData>(apiFeatures = apiFeatures) {
         override fun visitClassDeclaration(
             classDeclaration: KSClassDeclaration,
             data: ProcessedClassData
