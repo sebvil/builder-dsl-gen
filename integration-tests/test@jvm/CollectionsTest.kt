@@ -7,42 +7,48 @@ val CollectionsTest by testSuite {
 
     testSuite("optional immutable collections") {
         test("List is held as MutableList and copied in build") {
-            val builder = OptionalCollectionsBuilder()
-            val held: MutableList<String> = builder.list
-            held.add("a")
+            lateinit var held: MutableList<String>
+            val builder = OptionalCollectionsBuilder().apply {
+                held = list
+                list.apply { add("a") }
+            }
             val first = builder.build()
-            held.add("b")
+            builder.list.apply { add("b") }
             first.list shouldBe listOf("a")
             builder.build().list shouldBe listOf("a", "b")
+            (held === builder.list) shouldBe true
         }
 
         test("Set is held as MutableSet and copied in build") {
-            val builder = OptionalCollectionsBuilder()
-            val held: MutableSet<Int> = builder.set
-            held.add(1)
+            val builder = OptionalCollectionsBuilder().apply {
+                val held: MutableSet<Int> = set
+                held.apply { add(1) }
+            }
             val built = builder.build()
-            held.add(2)
+            builder.set.apply { add(2) }
             built.set shouldBe setOf(1)
         }
 
         test("Map is held as MutableMap and copied in build") {
-            val builder = OptionalCollectionsBuilder()
-            val held: MutableMap<String, Int> = builder.map
-            held["a"] = 1
+            val builder = OptionalCollectionsBuilder().apply {
+                val held: MutableMap<String, Int> = map
+                held.apply { put("a", 1) }
+            }
             val built = builder.build()
-            held["b"] = 2
+            builder.map.apply { put("b", 2) }
             built.map shouldBe mapOf("a" to 1)
         }
 
         test("Collection and Iterable are held as mutable collections and copied in build") {
-            val builder = OptionalCollectionsBuilder()
-            val collection: MutableCollection<Int> = builder.collection
-            val iterable: MutableList<Int> = builder.iterable
-            collection.add(1)
-            iterable.add(2)
+            val builder = OptionalCollectionsBuilder().apply {
+                val heldCollection: MutableCollection<Int> = collection
+                val heldIterable: MutableList<Int> = iterable
+                heldCollection.apply { add(1) }
+                heldIterable.apply { add(2) }
+            }
             val built = builder.build()
-            collection.add(3)
-            iterable.add(4)
+            builder.collection.apply { add(3) }
+            builder.iterable.apply { add(4) }
             built.collection.toList() shouldBe listOf(1)
             built.iterable.toList() shouldBe listOf(2)
         }
@@ -52,25 +58,29 @@ val CollectionsTest by testSuite {
         }
 
         test("dsl") {
-            buildOptionalCollections { list.add("x") }.list shouldBe listOf("x")
+            buildOptionalCollections { list.apply { add("x") } }.list shouldBe listOf("x")
         }
 
         test("nested types and element nullability are preserved") {
-            val builder = NestedCollectionsBuilder()
-            val held: MutableList<List<Int?>?> = builder.list
-            held.add(listOf(null))
-            held.add(null)
-            builder.map["a"] = setOf(1)
+            val builder = NestedCollectionsBuilder().apply {
+                val held: MutableList<List<Int?>?> = list
+                held.apply {
+                    add(listOf(null))
+                    add(null)
+                }
+                map.apply { put("a", setOf(1)) }
+            }
             builder.build() shouldBe NestedCollections(listOf(listOf(null), null), mapOf("a" to setOf(1)))
         }
     }
 
     testSuite("optional declared-mutable collections") {
         test("are passed through without copying") {
-            val builder = MutableCollectionsBuilder()
-            builder.list.add(1)
-            builder.set.add(2)
-            builder.map[3] = 4
+            val builder = MutableCollectionsBuilder().apply {
+                list.apply { add(1) }
+                set.apply { add(2) }
+                map.apply { put(3, 4) }
+            }
             val built = builder.build()
             (built.list === builder.list) shouldBe true
             (built.set === builder.set) shouldBe true
@@ -90,13 +100,12 @@ val CollectionsTest by testSuite {
         }
 
         test("are copied when set and null stays null") {
-            val builder = NullableCollectionsBuilder()
             val source = mutableListOf(1)
-            builder.list = source
+            val builder = NullableCollectionsBuilder().apply { list = source }
             val built = builder.build()
-            source.add(2)
+            source.apply { add(2) }
             built.list shouldBe listOf(1)
-            builder.list = null
+            builder.apply { list = null }
             builder.build().list shouldBe null
         }
     }
@@ -104,16 +113,17 @@ val CollectionsTest by testSuite {
     testSuite("required collections") {
         test("immutable ones are accepted immutable and held mutable without mutating the input") {
             val source = listOf("a")
-            val builder = RequiredCollectionsBuilder(list = source, set = setOf("s"), map = mapOf("k" to 1))
-            val held: MutableList<String> = builder.list
-            held.add("b")
+            val builder = RequiredCollectionsBuilder(list = source, set = setOf("s"), map = mapOf("k" to 1)).apply {
+                val held: MutableList<String> = list
+                held.apply { add("b") }
+            }
             builder.build() shouldBe RequiredCollections(listOf("a", "b"), setOf("s"), mapOf("k" to 1))
             source shouldBe listOf("a")
         }
 
         test("dsl") {
             buildRequiredCollections(list = listOf("x"), set = emptySet(), map = emptyMap()) {
-                list.add("y")
+                list.apply { add("y") }
             }.list shouldBe listOf("x", "y")
         }
 
@@ -126,15 +136,15 @@ val CollectionsTest by testSuite {
 
         test("nullable one") {
             RequiredNullableCollectionBuilder(list = null).build().list shouldBe null
-            val builder = RequiredNullableCollectionBuilder(list = listOf(1))
-            builder.list!!.add(2)
+            val builder = RequiredNullableCollectionBuilder(list = listOf(1)).apply {
+                list!!.apply { add(2) }
+            }
             builder.build().list shouldBe listOf(1, 2)
         }
     }
 
     test("java.util and custom collections are not given special treatment") {
-        val builder = NonStdlibCollectionsBuilder()
-        builder.items.add(1)
+        val builder = NonStdlibCollectionsBuilder().apply { items.apply { add(1) } }
         val built = builder.build()
         built.items shouldBe listOf(1)
         built.javaList shouldBe java.util.ArrayList<String>()
