@@ -10,6 +10,8 @@ settings:
     version: 2.5.0
     ksp:
       version: 2.3.15
+    freeCompilerArgs: 
+      - -Xcompanion-blocks-and-extensions
   
 dependencies: 
   - //annotations
