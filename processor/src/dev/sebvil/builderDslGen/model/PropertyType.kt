@@ -6,6 +6,19 @@ import com.google.devtools.ksp.symbol.KSValueParameter
 import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.BYTE
 import com.squareup.kotlinpoet.CHAR
+import com.squareup.kotlinpoet.COLLECTION as KP_COLLECTION
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.ITERABLE as KP_ITERABLE
+import com.squareup.kotlinpoet.LIST as KP_LIST
+import com.squareup.kotlinpoet.MAP as KP_MAP
+import com.squareup.kotlinpoet.MUTABLE_COLLECTION
+import com.squareup.kotlinpoet.MUTABLE_ITERABLE
+import com.squareup.kotlinpoet.MUTABLE_LIST
+import com.squareup.kotlinpoet.MUTABLE_MAP
+import com.squareup.kotlinpoet.MUTABLE_SET
+import com.squareup.kotlinpoet.ParameterizedTypeName
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import com.squareup.kotlinpoet.SET as KP_SET
 import com.squareup.kotlinpoet.DOUBLE
 import com.squareup.kotlinpoet.FLOAT
 import com.squareup.kotlinpoet.INT
@@ -144,6 +157,61 @@ sealed interface PropertyType {
     ) : Primitive<ULong> {
         override val nonNullableDefault: ULong = 0u
     }
+
+    /**
+     * A Kotlin standard library collection ([kind]). [typeName] is the type as declared on the constructor
+     * parameter; [isMutable] is true when it was declared as one of the `Mutable*` types.
+     */
+    data class CollectionType(
+        override val isNullable: Boolean,
+        override val typeName: TypeName,
+        val kind: CollectionKind,
+        val isMutable: Boolean,
+    ) : PropertyType {
+        private val typeArguments: List<TypeName>
+            get() = (typeName as ParameterizedTypeName).typeArguments
+
+        /** Type of the builder property: always a mutable collection. */
+        val builderTypeName: TypeName
+            get() = if (isMutable) typeName else
+                kind.builderClass.parameterizedBy(typeArguments).copy(nullable = isNullable)
+    }
+}
+
+/** The supported Kotlin stdlib collection types, with the stdlib functions used to convert between them. */
+enum class CollectionKind(
+    val immutableClass: ClassName,
+    val mutableClass: ClassName,
+    /** Mutable type held by the builder when the declared type is not mutable. */
+    val builderClass: ClassName,
+    val newMutableFunction: String,
+    val toMutableFunction: String,
+    val toImmutableFunction: String,
+) {
+    LIST(KP_LIST, MUTABLE_LIST, MUTABLE_LIST, "mutableListOf", "toMutableList", "toList"),
+    SET(KP_SET, MUTABLE_SET, MUTABLE_SET, "mutableSetOf", "toMutableSet", "toSet"),
+    MAP(KP_MAP, MUTABLE_MAP, MUTABLE_MAP, "mutableMapOf", "toMutableMap", "toMap"),
+    COLLECTION(KP_COLLECTION, MUTABLE_COLLECTION, MUTABLE_COLLECTION, "mutableListOf", "toMutableList", "toList"),
+
+    // MutableIterable cannot be added to, so a non-mutable Iterable is held as a MutableList.
+    ITERABLE(KP_ITERABLE, MUTABLE_ITERABLE, MUTABLE_LIST, "mutableListOf", "toMutableList", "toList");
+}
+
+private val COLLECTION_KINDS: Map<ClassName, Pair<CollectionKind, Boolean>> =
+    CollectionKind.entries.flatMap {
+        listOf(it.immutableClass to (it to false), it.mutableClass to (it to true))
+    }.toMap()
+
+/** Returns the collection type for [typeName] if it is a parameterized Kotlin stdlib collection, else null. */
+private fun collectionTypeOrNull(typeName: TypeName): PropertyType.CollectionType? {
+    if (typeName !is ParameterizedTypeName) return null
+    val (kind, isMutable) = COLLECTION_KINDS[typeName.rawType] ?: return null
+    return PropertyType.CollectionType(
+        isNullable = typeName.isNullable,
+        typeName = typeName,
+        kind = kind,
+        isMutable = isMutable,
+    )
 }
 
 /**
@@ -273,8 +341,9 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
                 "Property $propertyName of type $typeName does not support default value annotations.",
                 symbol = valueParameter
             )
+            return null
         }
-        return null
+        return collectionTypeOrNull(typeName)
     }
 
     if (defaultAnnotation == null) return spec.create(typeName.isNullable, null, typeName)
