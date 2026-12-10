@@ -104,7 +104,8 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
             return data.copy(
                 properties = data.properties + ProcessedProperty(
                     name = valueParameter.name!!.asString(),
-                    isRequired = valueParameter.isAnnotationPresent(Required::class),
+                    isRequired = valueParameter.isAnnotationPresent(Required::class) ||
+                            (propertyType is PropertyType.BuilderType && propertyType.isMandatory),
                     propertyType = propertyType
                 )
             )
