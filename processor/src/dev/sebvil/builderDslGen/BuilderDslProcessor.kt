@@ -98,14 +98,15 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
             valueParameter: KSValueParameter,
             data: ProcessedClassData
         ): ProcessedClassData {
-            // Reports mismatched/duplicate default annotations; null for non-primitive types, which are ignored for now.
+            // Reports invalid default annotations; null for unsupported types, which are ignored for now.
             val propertyType = context(logger) { PropertyType.fromKSValueParameter(valueParameter) } ?: return data
 
             return data.copy(
                 properties = data.properties + ProcessedProperty(
                     name = valueParameter.name!!.asString(),
                     isRequired = valueParameter.isAnnotationPresent(Required::class) ||
-                            (propertyType is PropertyType.BuilderType && propertyType.isMandatory),
+                            (propertyType is PropertyType.BuilderType && propertyType.isMandatory) ||
+                            (propertyType is PropertyType.EnumType && propertyType.isMandatory),
                     propertyType = propertyType
                 )
             )

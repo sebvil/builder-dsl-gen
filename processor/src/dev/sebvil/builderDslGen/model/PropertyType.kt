@@ -3,6 +3,7 @@ package dev.sebvil.builderDslGen.model
 import com.google.devtools.ksp.KspExperimental
 import com.google.devtools.ksp.isAnnotationPresent
 import com.google.devtools.ksp.processing.KSPLogger
+import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSType
@@ -41,6 +42,7 @@ import dev.sebvil.builderDslGen.DefaultBoolean
 import dev.sebvil.builderDslGen.DefaultByte
 import dev.sebvil.builderDslGen.DefaultChar
 import dev.sebvil.builderDslGen.DefaultDouble
+import dev.sebvil.builderDslGen.DefaultEnum
 import dev.sebvil.builderDslGen.DefaultFloat
 import dev.sebvil.builderDslGen.DefaultInt
 import dev.sebvil.builderDslGen.DefaultLong
@@ -166,6 +168,21 @@ sealed interface PropertyType {
     }
 
     /**
+     * An enum class. [typeName] is the type as declared on the constructor parameter; [enumClassName] is the
+     * non-null enum class, and [default] is the name of the entry given by [DefaultEnum].
+     */
+    data class EnumType(
+        override val isNullable: Boolean,
+        override val typeName: TypeName,
+        val enumClassName: ClassName,
+        val default: String?,
+    ) : PropertyType {
+        /** A non-null enum has no natural default, so without [DefaultEnum] the builder must be given one. */
+        val isMandatory: Boolean
+            get() = !isNullable && default == null
+    }
+
+    /**
      * A Kotlin standard library collection ([kind]). [typeName] is the type as declared on the constructor
      * parameter; [isMutable] is true when it was declared as one of the `Mutable*` types.
      */
@@ -243,6 +260,16 @@ private fun collectionTypeOrNull(typeName: TypeName): PropertyType.CollectionTyp
     )
 }
 
+private fun KSType.enumClassOrNull(): KSClassDeclaration? =
+    (declaration as? KSClassDeclaration)?.takeIf { it.classKind == ClassKind.ENUM_CLASS }
+
+private fun KSClassDeclaration.enumEntryNames(): List<String> =
+    declarations
+        .filterIsInstance<KSClassDeclaration>()
+        .filter { it.classKind == ClassKind.ENUM_ENTRY }
+        .map { it.simpleName.asString() }
+        .toList()
+
 /** Name of the builder generated for [className]. */
 fun builderClassNameFor(className: ClassName): ClassName =
     ClassName(className.packageName, "${className.simpleName}Builder")
@@ -269,27 +296,37 @@ private fun KSType.builderClassOrNull(): KSClassDeclaration? =
 private fun KSClassDeclaration.constructorParameters(): List<KSValueParameter> =
     primaryConstructor?.parameters.orEmpty()
 
-/** Whether any constructor parameter is annotated [Required], or is itself a class that must be provided. */
+/** Whether any constructor parameter is annotated [Required], or has a type that must be provided. */
 @OptIn(KspExperimental::class)
 private fun KSClassDeclaration.hasRequiredProperties(visited: Set<KSClassDeclaration> = emptySet()): Boolean =
     constructorParameters().any {
-        it.isAnnotationPresent(Required::class) || it.isMandatoryClass(visited + this)
+        it.isAnnotationPresent(Required::class) || it.isMandatoryEnum() || it.isMandatoryClass(visited + this)
     }
 
 /**
- * Whether the builder of [owner] has a constructor parameter without a default for this one: it is required, has a
- * supported type and no default value annotation.
+ * Whether the builder of [owner] has a constructor parameter without a default for this one: it is required
+ * (explicitly or because of its type), has a supported type and no default value annotation.
  */
 @OptIn(KspExperimental::class)
 private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Boolean {
-    if (isMandatoryClass(visited = setOf(owner))) return true
+    if (isMandatoryEnum() || isMandatoryClass(visited = setOf(owner))) return true
     if (!isAnnotationPresent(Required::class)) return false
-    if (annotations.any { it.qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES }) return false
+    if (hasDefaultValueAnnotation()) return false
     val type = type.resolve()
     val typeName = type.toTypeName()
     return typeName.copy(nullable = false) in PRIMITIVE_SPECS ||
             collectionTypeOrNull(typeName) != null ||
+            type.enumClassOrNull() != null ||
             type.builderClassOrNull() != null
+}
+
+private fun KSValueParameter.hasDefaultValueAnnotation(): Boolean =
+    annotations.any { it.qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES }
+
+/** Whether this is a non-null enum without a [DefaultEnum] annotation. */
+private fun KSValueParameter.isMandatoryEnum(): Boolean {
+    val type = type.resolve()
+    return !type.isMarkedNullable && type.enumClassOrNull() != null && !hasDefaultValueAnnotation()
 }
 
 /** Whether this is a non-null [Builder] class with required properties. [visited] guards against cycles. */
@@ -404,7 +441,7 @@ private val PRIMITIVE_SPECS: Map<TypeName, PrimitiveSpec> = mapOf(
 )
 
 private val DEFAULT_VALUE_ANNOTATION_NAMES: Set<String> =
-    PRIMITIVE_SPECS.values.mapNotNull { it.annotation.qualifiedName }.toSet()
+    (PRIMITIVE_SPECS.values.map { it.annotation } + DefaultEnum::class).mapNotNull { it.qualifiedName }.toSet()
 
 context(logger: KSPLogger)
 companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter): PropertyType? {
@@ -420,6 +457,9 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
         return null
     }
     val defaultAnnotation = defaultAnnotations.firstOrNull()
+
+    val enumClass = type.enumClassOrNull()
+    if (enumClass != null) return enumType(valueParameter, enumClass, typeName, defaultAnnotation)
 
     val spec = PRIMITIVE_SPECS[typeName.copy(nullable = false)]
     if (spec == null) {
@@ -442,10 +482,50 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
         )
         return null
     }
-    val rawDefault = defaultAnnotation.arguments.firstOrNull { it.name?.asString() == "value" }?.value
-        ?: defaultAnnotation.arguments.firstOrNull()?.value
-    return spec.create(typeName.isNullable, rawDefault, typeName)
+    return spec.create(typeName.isNullable, defaultAnnotation.value(), typeName)
 }
+
+/** Builds the type of an enum property, reporting an error if [defaultAnnotation] doesn't name one of its entries. */
+context(logger: KSPLogger)
+private fun enumType(
+    valueParameter: KSValueParameter,
+    enumClass: KSClassDeclaration,
+    typeName: TypeName,
+    defaultAnnotation: KSAnnotation?,
+): PropertyType.EnumType? {
+    val propertyName = valueParameter.name?.asString()
+    val enumClassName = enumClass.toClassName()
+    var default: String? = null
+    if (defaultAnnotation != null) {
+        if (defaultAnnotation.qualifiedName() != DefaultEnum::class.qualifiedName) {
+            logger.error(
+                "Property $propertyName only supports the ${DefaultEnum::class.simpleName} annotation.",
+                symbol = valueParameter
+            )
+            return null
+        }
+        default = defaultAnnotation.value() as? String
+        val entries = enumClass.enumEntryNames()
+        if (default !in entries) {
+            logger.error(
+                "Property $propertyName has default \"$default\", which is not an entry of " +
+                        "${enumClassName.canonicalName}. Entries: ${entries.joinToString()}.",
+                symbol = valueParameter
+            )
+            return null
+        }
+    }
+    return PropertyType.EnumType(
+        isNullable = typeName.isNullable,
+        typeName = typeName,
+        enumClassName = enumClassName,
+        default = default,
+    )
+}
+
+private fun KSAnnotation.value(): Any? =
+    arguments.firstOrNull { it.name?.asString() == "value" }?.value
+        ?: arguments.firstOrNull()?.value
 
 private fun KSAnnotation.qualifiedName(): String? =
     annotationType.resolve().declaration.qualifiedName?.asString()

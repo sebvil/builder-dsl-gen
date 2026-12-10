@@ -38,6 +38,46 @@ val DefaultValueAnnotationProcessorTest by testSuite {
         result.messages shouldContainMessage
             "Property foo has more than one default value annotation."
     }
+
+    test("processor errors when DefaultEnum names an unknown entry") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(enumDataClass("""@DefaultEnum("PURPLE") val foo: Color"""))
+        }.compile()
+
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+        result.messages shouldContainMessage
+            "Property foo has default \"PURPLE\", which is not an entry of Color. Entries: RED, GREEN."
+    }
+
+    test("processor errors when another default-value annotation is used on an enum") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(enumDataClass("""@DefaultString("RED") val foo: Color"""))
+        }.compile()
+
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+        result.messages shouldContainMessage
+            "Property foo only supports the DefaultEnum annotation."
+    }
+
+    test("processor errors when DefaultEnum is used on a primitive") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(enumDataClass("""@DefaultEnum("RED") val foo: Int"""))
+        }.compile()
+
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+        result.messages shouldContainMessage
+            "Property foo only supports the DefaultInt annotation."
+    }
+
+    test("processor errors when DefaultEnum is used on a collection of enums") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(enumDataClass("""@DefaultEnum("RED") val foo: List<Color>"""))
+        }.compile()
+
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+        result.messages shouldContainMessage
+            "does not support default value annotations."
+    }
 }
 
 private infix fun String.shouldContainMessage(expected: String) {
@@ -77,5 +117,19 @@ import dev.sebvil.builderDslGen.DefaultLong
 
 @Builder
 data class MyClass(@DefaultInt(1) @DefaultLong(2L) val foo: Int)
+    """.trimIndent()
+)
+
+private fun enumDataClass(parameter: String) = SourceFile.kotlin(
+    name = "MyClass.kt",
+    contents = """
+import dev.sebvil.builderDslGen.Builder
+import dev.sebvil.builderDslGen.DefaultEnum
+import dev.sebvil.builderDslGen.DefaultString
+
+enum class Color { RED, GREEN }
+
+@Builder
+data class MyClass($parameter)
     """.trimIndent()
 )

@@ -234,6 +234,7 @@ private val PropertyType.builderTypeName: TypeName
     get() = when (this) {
         is PropertyType.CollectionType -> builderTypeName
         is PropertyType.BuilderType -> builderTypeName
+        is PropertyType.EnumType -> typeName
         is PropertyType.Primitive<*> -> typeName
     }
 
@@ -245,6 +246,7 @@ private val PropertyType.isReassignable: Boolean
     get() = when (this) {
         is PropertyType.CollectionType -> isNullable
         is PropertyType.BuilderType -> false
+        is PropertyType.EnumType -> true
         is PropertyType.Primitive<*> -> true
     }
 
@@ -253,8 +255,14 @@ private val PropertyType.requiredParamTypeName: TypeName
     get() = typeName
 
 /** Default for a required constructor parameter: only set if it was declared with a default value annotation. */
-private fun PropertyType.getRequiredParamDefault(): CodeBlock? =
-    if (this is PropertyType.Primitive<*> && default != null) getDefaultValue() else null
+private fun PropertyType.getRequiredParamDefault(): CodeBlock? {
+    val hasDefault = when (this) {
+        is PropertyType.Primitive<*> -> default != null
+        is PropertyType.EnumType -> default != null
+        is PropertyType.CollectionType, is PropertyType.BuilderType -> false
+    }
+    return if (hasDefault) getDefaultValue() else null
+}
 
 private fun PropertyType.requiredInitializer(name: String): CodeBlock {
     if (this !is PropertyType.CollectionType || isMutable) return CodeBlock.of("%L", name)
@@ -289,7 +297,7 @@ private fun ProcessedProperty.populateStatement(builder: String, source: String)
     val target = CodeBlock.of("%L.%N", builder, name)
     val value = CodeBlock.of("%L.%N", source, name)
     return when (val type = propertyType) {
-        is PropertyType.Primitive<*> -> CodeBlock.of("%L = %L", target, value)
+        is PropertyType.Primitive<*>, is PropertyType.EnumType -> CodeBlock.of("%L = %L", target, value)
 
         is PropertyType.CollectionType ->
             if (type.isNullable) CodeBlock.of("%L = %L?.%L()", target, value, type.kind.toMutableFunction)
@@ -334,6 +342,11 @@ fun PropertyType.getDefaultValue(): CodeBlock {
         is PropertyType.CollectionType -> {
             if (isNullable) CodeBlock.of("null")
             else CodeBlock.of("%M()", MemberName("kotlin.collections", kind.newMutableFunction))
+        }
+
+        // A non-null enum without a default is always required, so this is only null for nullable ones.
+        is PropertyType.EnumType -> {
+            if (default == null) CodeBlock.of("null") else CodeBlock.of("%T.%N", enumClassName, default)
         }
 
         is PropertyType.StringType -> {
