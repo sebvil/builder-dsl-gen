@@ -1,7 +1,11 @@
 package dev.sebvil.builderDslGen.model
 
+import com.google.devtools.ksp.KspExperimental
+import com.google.devtools.ksp.isAnnotationPresent
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.KSAnnotation
+import com.google.devtools.ksp.symbol.KSClassDeclaration
+import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.KSValueParameter
 import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.BYTE
@@ -30,7 +34,9 @@ import com.squareup.kotlinpoet.U_BYTE
 import com.squareup.kotlinpoet.U_INT
 import com.squareup.kotlinpoet.U_LONG
 import com.squareup.kotlinpoet.U_SHORT
+import com.squareup.kotlinpoet.ksp.toClassName
 import com.squareup.kotlinpoet.ksp.toTypeName
+import dev.sebvil.builderDslGen.Builder
 import dev.sebvil.builderDslGen.DefaultBoolean
 import dev.sebvil.builderDslGen.DefaultByte
 import dev.sebvil.builderDslGen.DefaultChar
@@ -44,6 +50,7 @@ import dev.sebvil.builderDslGen.DefaultUByte
 import dev.sebvil.builderDslGen.DefaultUInt
 import dev.sebvil.builderDslGen.DefaultULong
 import dev.sebvil.builderDslGen.DefaultUShort
+import dev.sebvil.builderDslGen.Required
 import javax.lang.model.type.PrimitiveType
 import kotlin.reflect.KClass
 
@@ -176,6 +183,28 @@ sealed interface PropertyType {
             get() = if (isMutable) typeName else
                 kind.builderClass.parameterizedBy(typeArguments).copy(nullable = isNullable)
     }
+
+    /**
+     * A class annotated with [Builder]. [typeName] is the type as declared on the constructor parameter;
+     * [builderClassName] is the builder generated for that class.
+     */
+    data class BuilderType(
+        override val isNullable: Boolean,
+        override val typeName: TypeName,
+        val builderClassName: ClassName,
+        /** Whether the nested class has any required properties. */
+        val hasRequiredProperties: Boolean,
+        /** Parameters of the nested builder's constructor that have no default, so must always be passed. */
+        val mandatoryParameters: List<Pair<String, TypeName>>,
+    ) : PropertyType {
+        /** A non-null class with required properties can't be defaulted, so the parent builder must be given one. */
+        val isMandatory: Boolean
+            get() = !isNullable && hasRequiredProperties
+
+        /** Type of the builder property: the nested class's builder. */
+        val builderTypeName: TypeName
+            get() = builderClassName.copy(nullable = isNullable)
+    }
 }
 
 /** The supported Kotlin stdlib collection types, with the stdlib functions used to convert between them. */
@@ -212,6 +241,63 @@ private fun collectionTypeOrNull(typeName: TypeName): PropertyType.CollectionTyp
         kind = kind,
         isMutable = isMutable,
     )
+}
+
+/** Name of the builder generated for [className]. */
+fun builderClassNameFor(className: ClassName): ClassName =
+    ClassName(className.packageName, "${className.simpleName}Builder")
+
+/** Returns the builder type for [type] if it is a class annotated with [Builder], else null. */
+private fun builderTypeOrNull(type: KSType, typeName: TypeName): PropertyType.BuilderType? {
+    val declaration = type.builderClassOrNull() ?: return null
+    return PropertyType.BuilderType(
+        isNullable = typeName.isNullable,
+        typeName = typeName,
+        builderClassName = builderClassNameFor(declaration.toClassName()),
+        hasRequiredProperties = declaration.hasRequiredProperties(),
+        mandatoryParameters = declaration.constructorParameters()
+            .filter { it.isMandatoryParameter(declaration) }
+            .map { it.name!!.asString() to it.type.resolve().toTypeName() },
+    )
+}
+
+private fun KSType.builderClassOrNull(): KSClassDeclaration? =
+    (declaration as? KSClassDeclaration)?.takeIf { declaration ->
+        declaration.annotations.any { it.qualifiedName() == Builder::class.qualifiedName }
+    }
+
+private fun KSClassDeclaration.constructorParameters(): List<KSValueParameter> =
+    primaryConstructor?.parameters.orEmpty()
+
+/** Whether any constructor parameter is annotated [Required], or is itself a class that must be provided. */
+@OptIn(KspExperimental::class)
+private fun KSClassDeclaration.hasRequiredProperties(visited: Set<KSClassDeclaration> = emptySet()): Boolean =
+    constructorParameters().any {
+        it.isAnnotationPresent(Required::class) || it.isMandatoryClass(visited + this)
+    }
+
+/**
+ * Whether the builder of [owner] has a constructor parameter without a default for this one: it is required, has a
+ * supported type and no default value annotation.
+ */
+@OptIn(KspExperimental::class)
+private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Boolean {
+    if (isMandatoryClass(visited = setOf(owner))) return true
+    if (!isAnnotationPresent(Required::class)) return false
+    if (annotations.any { it.qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES }) return false
+    val type = type.resolve()
+    val typeName = type.toTypeName()
+    return typeName.copy(nullable = false) in PRIMITIVE_SPECS ||
+            collectionTypeOrNull(typeName) != null ||
+            type.builderClassOrNull() != null
+}
+
+/** Whether this is a non-null [Builder] class with required properties. [visited] guards against cycles. */
+private fun KSValueParameter.isMandatoryClass(visited: Set<KSClassDeclaration>): Boolean {
+    val type = type.resolve()
+    if (type.isMarkedNullable) return false
+    val declaration = type.builderClassOrNull() ?: return false
+    return declaration !in visited && declaration.hasRequiredProperties(visited)
 }
 
 /**
@@ -323,7 +409,8 @@ private val DEFAULT_VALUE_ANNOTATION_NAMES: Set<String> =
 context(logger: KSPLogger)
 companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter): PropertyType? {
     val propertyName = valueParameter.name?.asString()
-    val typeName = valueParameter.type.resolve().toTypeName()
+    val type = valueParameter.type.resolve()
+    val typeName = type.toTypeName()
 
     val defaultAnnotations = valueParameter.annotations
         .filter { it.qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES }
@@ -343,7 +430,7 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
             )
             return null
         }
-        return collectionTypeOrNull(typeName)
+        return collectionTypeOrNull(typeName) ?: builderTypeOrNull(type, typeName)
     }
 
     if (defaultAnnotation == null) return spec.create(typeName.isNullable, null, typeName)
