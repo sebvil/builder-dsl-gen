@@ -38,3 +38,10 @@ annotation class DefaultUInt(val value: UInt)
 
 @Target(AnnotationTarget.VALUE_PARAMETER)
 annotation class DefaultULong(val value: ULong)
+
+/**
+ * Default for an enum property. Annotations can't take a value of an arbitrary enum type, so [value] is the name
+ * of the entry, such as `@DefaultEnum("RED")`. The processor reports an error if the enum has no such entry.
+ */
+@Target(AnnotationTarget.VALUE_PARAMETER)
+annotation class DefaultEnum(val value: String)
