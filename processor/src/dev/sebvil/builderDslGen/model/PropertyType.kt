@@ -251,7 +251,7 @@ private val COLLECTION_KINDS: Map<ClassName, Pair<CollectionKind, Boolean>> =
 /** Returns the collection type for [typeName] if it is a parameterized Kotlin stdlib collection, else null. */
 private fun collectionTypeOrNull(typeName: TypeName): PropertyType.CollectionType? {
     if (typeName !is ParameterizedTypeName) return null
-    val (kind, isMutable) = COLLECTION_KINDS[typeName.rawType] ?: return null
+    val [kind, isMutable] = COLLECTION_KINDS[typeName.rawType] ?: return null
     return PropertyType.CollectionType(
         isNullable = typeName.isNullable,
         typeName = typeName,
