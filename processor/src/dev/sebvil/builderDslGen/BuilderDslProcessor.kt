@@ -99,7 +99,13 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
             data: ProcessedClassData
         ): ProcessedClassData {
             // Reports invalid default annotations; null for unsupported types, which are ignored for now.
-            val propertyType = context(logger) { PropertyType.fromKSValueParameter(valueParameter) } ?: return data
+            val propertyType = context(logger) { PropertyType.fromKSValueParameter(valueParameter) } ?: run {
+                logger.error(
+                    message = "Property ${valueParameter.name?.getShortName()} has unsupported type.",
+                    symbol = valueParameter
+                )
+                return data
+            }
 
             return data.copy(
                 properties = data.properties + ProcessedProperty(

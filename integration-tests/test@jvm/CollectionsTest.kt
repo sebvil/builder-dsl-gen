@@ -142,13 +142,6 @@ val CollectionsTest by testSuite {
             builder.build().list shouldBe listOf(1, 2)
         }
     }
-
-    test("java.util and custom collections are not given special treatment") {
-        val builder = NonStdlibCollectionsBuilder().apply { items.apply { add(1) } }
-        val built = builder.build()
-        built.items shouldBe listOf(1)
-        built.javaList shouldBe java.util.ArrayList<String>()
-    }
 }
 
 @Builder
@@ -186,12 +179,9 @@ data class RequiredMutableCollection(@Required val list: MutableList<String>)
 @Builder
 data class RequiredNullableCollection(@Required val list: List<Int>?)
 
-class CustomList<T>
 
 // Unsupported property types are skipped by the generator, so they need defaults.
 @Builder
 data class NonStdlibCollections(
-    val javaList: java.util.ArrayList<String> = java.util.ArrayList(),
-    val custom: CustomList<Int> = CustomList(),
     val items: List<Int>,
 )
