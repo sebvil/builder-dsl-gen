@@ -4,6 +4,7 @@ import com.google.devtools.ksp.ApiFeatures
 import com.google.devtools.ksp.KspExperimental
 import com.google.devtools.ksp.buildApiFeatures
 import com.google.devtools.ksp.isAnnotationPresent
+import com.google.devtools.ksp.isPrivate
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.processing.Resolver
@@ -12,29 +13,10 @@ import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.KSValueParameter
-import com.google.devtools.ksp.symbol.Modifier
 import com.google.devtools.ksp.validate
 import com.google.devtools.ksp.visitor.KSDefaultVisitor
-import com.squareup.kotlinpoet.BOOLEAN
-import com.squareup.kotlinpoet.BYTE
-import com.squareup.kotlinpoet.CHAR
-import com.squareup.kotlinpoet.DOUBLE
-import com.squareup.kotlinpoet.FLOAT
-import com.squareup.kotlinpoet.ClassName
-import com.squareup.kotlinpoet.INT
-import com.squareup.kotlinpoet.LIST
-import com.squareup.kotlinpoet.LONG
-import com.squareup.kotlinpoet.MAP
 import com.squareup.kotlinpoet.NOTHING
-import com.squareup.kotlinpoet.SET
-import com.squareup.kotlinpoet.SHORT
-import com.squareup.kotlinpoet.STRING
-import com.squareup.kotlinpoet.U_BYTE
-import com.squareup.kotlinpoet.U_INT
-import com.squareup.kotlinpoet.U_LONG
-import com.squareup.kotlinpoet.U_SHORT
 import com.squareup.kotlinpoet.ksp.toClassName
-import com.squareup.kotlinpoet.ksp.toTypeName
 import com.squareup.kotlinpoet.ksp.writeTo
 import dev.sebvil.builderDslGen.model.ProcessedClassData
 import dev.sebvil.builderDslGen.model.ProcessedProperty
@@ -72,11 +54,29 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
             classDeclaration: KSClassDeclaration,
             data: ProcessedClassData
         ): ProcessedClassData {
-            if (Modifier.DATA !in classDeclaration.modifiers) {
-                logger.error("Class $classDeclaration must be a data class", symbol = classDeclaration)
+            if (classDeclaration.isPrivate()) {
+                logger.error(
+                    "Class ${classDeclaration.qualifiedName?.asString()} cannot be private.",
+                    symbol = classDeclaration
+                )
                 return data
             }
-            val processData = classDeclaration.primaryConstructor!!.parameters
+            val primaryConstructor = classDeclaration.primaryConstructor
+            if (primaryConstructor == null || primaryConstructor.parameters.isEmpty()) {
+                logger.error(
+                    "Class ${classDeclaration.qualifiedName?.asString()} must have a primary constructor.",
+                    symbol = classDeclaration
+                )
+                return data
+            }
+            if (primaryConstructor.isPrivate()) {
+                logger.error(
+                    "Class ${classDeclaration.qualifiedName?.asString()}'s primary constructor cannot be private.",
+                    symbol = classDeclaration
+                )
+                return data
+            }
+            val processData = primaryConstructor.parameters
                 .fold(initial = data) { acc, property ->
                     property.accept(this, acc)
                 }
