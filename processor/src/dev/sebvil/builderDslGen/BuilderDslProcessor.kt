@@ -10,13 +10,16 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSClassDeclaration
-import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.KSValueParameter
 import com.google.devtools.ksp.symbol.Modifier
 import com.google.devtools.ksp.validate
 import com.google.devtools.ksp.visitor.KSDefaultVisitor
 import com.squareup.kotlinpoet.BOOLEAN
+import com.squareup.kotlinpoet.BYTE
+import com.squareup.kotlinpoet.CHAR
+import com.squareup.kotlinpoet.DOUBLE
+import com.squareup.kotlinpoet.FLOAT
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.INT
 import com.squareup.kotlinpoet.LIST
@@ -24,17 +27,26 @@ import com.squareup.kotlinpoet.LONG
 import com.squareup.kotlinpoet.MAP
 import com.squareup.kotlinpoet.NOTHING
 import com.squareup.kotlinpoet.SET
+import com.squareup.kotlinpoet.SHORT
 import com.squareup.kotlinpoet.STRING
-import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.U_BYTE
+import com.squareup.kotlinpoet.U_INT
+import com.squareup.kotlinpoet.U_LONG
+import com.squareup.kotlinpoet.U_SHORT
 import com.squareup.kotlinpoet.ksp.toClassName
 import com.squareup.kotlinpoet.ksp.toTypeName
 import com.squareup.kotlinpoet.ksp.writeTo
+import dev.sebvil.builderDslGen.model.ProcessedClassData
+import dev.sebvil.builderDslGen.model.ProcessedProperty
+import dev.sebvil.builderDslGen.model.PropertyType
+import dev.sebvil.builderDslGen.model.fromKSValueParameter
 
 class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogger) : SymbolProcessor {
     override val apiFeatures: ApiFeatures = buildApiFeatures {
         enableBackingFields = true
         enableContextParameters = true
     }
+
     override fun process(resolver: Resolver): List<KSAnnotated> {
         resolver
             .getSymbolsWithAnnotation(Builder::class.java.canonicalName!!)
@@ -86,48 +98,17 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
             valueParameter: KSValueParameter,
             data: ProcessedClassData
         ): ProcessedClassData {
-            val propertyType = valueParameter.type.toTypeName()
-            val supportedSymbols = listOf(
-                STRING, BOOLEAN, INT, LONG, LIST, SET, MAP
-            )
-            val type = when (propertyType) {
-                in supportedSymbols,
-                in supportedSymbols.map { it.copy(nullable = true) } -> propertyType
+            // Reports mismatched/duplicate default annotations; null for non-primitive types, which are ignored for now.
+            val propertyType = context(logger) { PropertyType.fromKSValueParameter(valueParameter) } ?: return data
 
-                is ClassName -> {
-                    if (!valueParameter.type.resolve().declaration.isAnnotationPresent(Builder::class)) {
-                        logger.error(
-                            "Type $propertyType must be a primitive, collection, or @Builder annotated class",
-                            symbol = valueParameter
-                        )
-                    }
-                    propertyType
-                }
-
-                else -> {
-                    logger.error("Type $propertyType not supported", symbol = valueParameter)
-                    return data
-                }
-            }
             return data.copy(
                 properties = data.properties + ProcessedProperty(
                     name = valueParameter.name!!.asString(),
-                    typeName = type,
-                    isRequired = valueParameter.isAnnotationPresent(Required::class)
+                    isRequired = valueParameter.isAnnotationPresent(Required::class),
+                    propertyType = propertyType
                 )
             )
         }
     }
 }
 
-data class ProcessedClassData(
-    val className: ClassName = NOTHING,
-    val properties: List<ProcessedProperty> = emptyList(),
-    val containingFile: KSFile? = null
-)
-
-data class ProcessedProperty(
-    val name: String,
-    val typeName: TypeName,
-    val isRequired: Boolean
-)

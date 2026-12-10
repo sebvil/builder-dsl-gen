@@ -19,12 +19,8 @@ val RequiredAnnotationProcessorTest by testSuite {
         "dsl" to MAIN_DEF_DSL
     ).forEach { [builderType, source] ->
         test("@Required properties are immutable when using $builderType") {
-            val result = KotlinCompilation().apply {
+            val result = kotlinCompilation().apply {
                 sources = listOf(DATA_CLASS_DEFINITION, source)
-                useKsp2()
-                symbolProcessorProviders = mutableListOf(BuilderDslProcessorProvider())
-                inheritClassPath = true
-                messageOutputStream = System.out // see diagnostics in real time
             }.compile()
             result.exitCode shouldBe ExitCode.COMPILATION_ERROR
             result.diagnosticMessages shouldBe listOf(
