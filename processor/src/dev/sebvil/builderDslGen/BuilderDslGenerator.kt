@@ -31,6 +31,8 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
     private val properties = processedClassData.properties
 
+    private val visibility = if (processedClassData.isInternal) KModifier.INTERNAL else KModifier.PUBLIC
+
     fun generate(): FileSpec {
         return FileSpec.builder(builderClassName).addKotlinDefaultImports().apply {
             addBuilderClass()
@@ -42,6 +44,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     private fun FileSpec.Builder.addBuilderClass() {
         val classSpec =
             TypeSpec.classBuilder(className = builderClassName)
+                .addModifiers(visibility)
                 .addOriginatingKSFile(processedClassData.containingFile!!)
                 .apply {
                     primaryConstructor()
@@ -127,6 +130,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     private fun FileSpec.Builder.addPopulateFromFunction() {
         addFunction(
             FunSpec.builder(POPULATE_FROM)
+                .addModifiers(visibility)
                 .receiver(builderClassName)
                 .addParameter("source", processedClassData.className)
                 .addCode(populateStatements(builder = "this", source = "source"))
@@ -158,6 +162,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
         }
         addFunction(
             FunSpec.builder(TO_BUILDER)
+                .addModifiers(visibility)
                 .receiver(processedClassData.className)
                 .returns(builderClassName)
                 .addCode(body)
@@ -205,7 +210,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
             }
             add(").apply(buildAction).build()")
         }
-        val function = FunSpec.builder("build$className").addRequiredParams()
+        val function = FunSpec.builder("build$className").addModifiers(visibility).addRequiredParams()
             .returns(processedClassData.className).apply {
                 addParameter(buildActionParameter(builderClassName))
             }

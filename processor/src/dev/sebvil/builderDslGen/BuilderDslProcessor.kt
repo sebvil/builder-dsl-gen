@@ -4,13 +4,18 @@ import com.google.devtools.ksp.ApiFeatures
 import com.google.devtools.ksp.KspExperimental
 import com.google.devtools.ksp.buildApiFeatures
 import com.google.devtools.ksp.isAnnotationPresent
+import com.google.devtools.ksp.isInternal
 import com.google.devtools.ksp.isPrivate
+import com.google.devtools.ksp.isProtected
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.symbol.KSAnnotated
+import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
+import com.google.devtools.ksp.symbol.Modifier
+import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.KSValueParameter
 import com.google.devtools.ksp.validate
@@ -54,9 +59,30 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
             classDeclaration: KSClassDeclaration,
             data: ProcessedClassData
         ): ProcessedClassData {
-            if (classDeclaration.isPrivate()) {
+            val restricted = classDeclaration.restrictedVisibility()
+            if (restricted != null) {
+                val [owner, modifier] = restricted
+                val name = classDeclaration.qualifiedName?.asString()
                 logger.error(
-                    "Class ${classDeclaration.qualifiedName?.asString()} cannot be private.",
+                    if (owner == classDeclaration) "Class $name cannot be $modifier."
+                    else "Class $name cannot be $modifier because its parent ${owner.qualifiedName?.asString()} is $modifier.",
+                    symbol = classDeclaration
+                )
+                return data
+            }
+            if (classDeclaration.classKind != ClassKind.CLASS || Modifier.ABSTRACT in classDeclaration.modifiers ||
+                Modifier.SEALED in classDeclaration.modifiers
+            ) {
+                val reason = when {
+                    Modifier.SEALED in classDeclaration.modifiers -> "sealed"
+                    classDeclaration.classKind == ClassKind.INTERFACE -> "an interface"
+                    classDeclaration.classKind == ClassKind.ENUM_CLASS -> "an enum"
+                    classDeclaration.classKind == ClassKind.OBJECT -> "an object"
+                    classDeclaration.classKind == ClassKind.ANNOTATION_CLASS -> "an annotation"
+                    else -> "abstract"
+                }
+                logger.error(
+                    "Class ${classDeclaration.qualifiedName?.asString()} must be a concrete class, but it is $reason.",
                     symbol = classDeclaration
                 )
                 return data
@@ -82,7 +108,8 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
                 }
             return processData.copy(
                 className = classDeclaration.toClassName(),
-                containingFile = classDeclaration.containingFile
+                containingFile = classDeclaration.containingFile,
+                isInternal = classDeclaration.isEffectivelyInternal(),
             )
         }
 
@@ -120,3 +147,24 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
     }
 }
 
+
+/** First class, from this one outwards, that is private or protected, with the modifier name; null if none is. */
+private fun KSClassDeclaration.restrictedVisibility(): Pair<KSClassDeclaration, String>? {
+    var current: KSDeclaration? = this
+    while (current is KSClassDeclaration) {
+        if (current.isPrivate()) return current to "private"
+        if (current.isProtected()) return current to "protected"
+        current = current.parentDeclaration
+    }
+    return null
+}
+
+/** Whether this class, or any class containing it, is internal. */
+private fun KSClassDeclaration.isEffectivelyInternal(): Boolean {
+    var current: KSDeclaration? = this
+    while (current is KSClassDeclaration) {
+        if (current.isInternal()) return true
+        current = current.parentDeclaration
+    }
+    return false
+}
