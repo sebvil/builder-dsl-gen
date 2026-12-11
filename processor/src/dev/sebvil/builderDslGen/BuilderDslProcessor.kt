@@ -95,9 +95,14 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
                 )
                 return data
             }
-            if (primaryConstructor.isPrivate()) {
+            val constructorModifier = when {
+                primaryConstructor.isPrivate() -> "private"
+                primaryConstructor.isProtected() -> "protected"
+                else -> null
+            }
+            if (constructorModifier != null) {
                 logger.error(
-                    "Class ${classDeclaration.qualifiedName?.asString()}'s primary constructor cannot be private.",
+                    "Class ${classDeclaration.qualifiedName?.asString()}'s primary constructor cannot be $constructorModifier.",
                     symbol = classDeclaration
                 )
                 return data
@@ -109,7 +114,7 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
             return processData.copy(
                 className = classDeclaration.toClassName(),
                 containingFile = classDeclaration.containingFile,
-                isInternal = classDeclaration.isEffectivelyInternal(),
+                isInternal = classDeclaration.isEffectivelyInternal() || primaryConstructor.isInternal(),
             )
         }
 

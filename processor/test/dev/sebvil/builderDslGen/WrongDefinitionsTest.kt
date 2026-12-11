@@ -36,6 +36,26 @@ val WrongDefinitionsTest by testSuite {
         result.messages shouldContain "Class MyClass's primary constructor cannot be private."
     }
 
+    test("generation fails when class has a protected constructor") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(PROTECTED_CONSTRUCTOR_DEFINITION)
+        }.compile()
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+        result.messages shouldContain "Class MyClass's primary constructor cannot be protected."
+    }
+
+    test("internal constructor generates internal declarations") {
+        val compilation = kotlinCompilation().apply {
+            sources = listOf(INTERNAL_CONSTRUCTOR_DEFINITION)
+        }
+        val result = compilation.compile()
+        result.exitCode shouldBe ExitCode.OK
+        val generated = compilation.generatedBuilderSource()
+        generated shouldContain "internal class MyClassBuilder"
+        generated shouldContain "internal fun buildMyClass"
+        generated shouldContain "internal fun MyClass.toBuilder"
+    }
+
     test("generation fails when class is private") {
         val result = kotlinCompilation().apply {
             sources = listOf(PRIVATE_CLASS_DEFINITION)
@@ -253,6 +273,26 @@ import dev.sebvil.builderDslGen.Required
 
 @Builder
 class MyClass private constructor(val foo: Int)
+    """.trimIndent()
+)
+
+private val PROTECTED_CONSTRUCTOR_DEFINITION = SourceFile.kotlin(
+    name = "MyClass.kt",
+    contents = """
+import dev.sebvil.builderDslGen.Builder
+
+@Builder
+open class MyClass protected constructor(val foo: Int)
+    """.trimIndent()
+)
+
+private val INTERNAL_CONSTRUCTOR_DEFINITION = SourceFile.kotlin(
+    name = "MyClass.kt",
+    contents = """
+import dev.sebvil.builderDslGen.Builder
+
+@Builder
+class MyClass internal constructor(val foo: Int)
     """.trimIndent()
 )
 
