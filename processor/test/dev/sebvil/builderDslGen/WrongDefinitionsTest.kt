@@ -229,9 +229,7 @@ import dev.sebvil.builderDslGen.Builder
 import dev.sebvil.builderDslGen.Required
 
 @Builder
-data class MyClass(val foo: Foo)
-
-data class Foo(val bar: Int)
+data class MyClass<T>(val foo: T)
     """.trimIndent()
 )
 
