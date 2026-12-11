@@ -183,6 +183,19 @@ sealed interface PropertyType {
     }
 
     /**
+     * Any other class, such as one from a third-party library, that has no builder of its own. It is held as the
+     * class itself: a non-null one has no natural default so the builder must be given one, and a nullable one
+     * defaults to null.
+     */
+    data class ClassType(
+        override val isNullable: Boolean,
+        override val typeName: TypeName,
+    ) : PropertyType {
+        val isMandatory: Boolean
+            get() = !isNullable
+    }
+
+    /**
      * A Kotlin standard library collection ([kind]). [typeName] is the type as declared on the constructor
      * parameter; [isMutable] is true when it was declared as one of the `Mutable*` types.
      */
@@ -288,6 +301,12 @@ private fun builderTypeOrNull(type: KSType, typeName: TypeName): PropertyType.Bu
     )
 }
 
+/** Returns the class type for [type] if it is any class without special handling, else null. */
+private fun classTypeOrNull(type: KSType, typeName: TypeName): PropertyType.ClassType? {
+    if (type.declaration !is KSClassDeclaration) return null
+    return PropertyType.ClassType(isNullable = typeName.isNullable, typeName = typeName)
+}
+
 private fun KSType.builderClassOrNull(): KSClassDeclaration? =
     (declaration as? KSClassDeclaration)?.takeIf { declaration ->
         declaration.annotations.any { it.qualifiedName() == Builder::class.qualifiedName }
@@ -300,7 +319,8 @@ private fun KSClassDeclaration.constructorParameters(): List<KSValueParameter> =
 @OptIn(KspExperimental::class)
 private fun KSClassDeclaration.hasRequiredProperties(visited: Set<KSClassDeclaration> = emptySet()): Boolean =
     constructorParameters().any {
-        it.isAnnotationPresent(Required::class) || it.isMandatoryEnum() || it.isMandatoryClass(visited + this)
+        it.isAnnotationPresent(Required::class) || it.isMandatoryEnum() || it.isMandatoryClass(visited + this) ||
+                it.isMandatoryPlainClass()
     }
 
 /**
@@ -309,7 +329,7 @@ private fun KSClassDeclaration.hasRequiredProperties(visited: Set<KSClassDeclara
  */
 @OptIn(KspExperimental::class)
 private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Boolean {
-    if (isMandatoryEnum() || isMandatoryClass(visited = setOf(owner))) return true
+    if (isMandatoryEnum() || isMandatoryClass(visited = setOf(owner)) || isMandatoryPlainClass()) return true
     if (!isAnnotationPresent(Required::class)) return false
     if (hasDefaultValueAnnotation()) return false
     val type = type.resolve()
@@ -317,7 +337,8 @@ private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Bo
     return typeName.copy(nullable = false) in PRIMITIVE_SPECS ||
             collectionTypeOrNull(typeName) != null ||
             type.enumClassOrNull() != null ||
-            type.builderClassOrNull() != null
+            type.builderClassOrNull() != null ||
+            type.declaration is KSClassDeclaration
 }
 
 private fun KSValueParameter.hasDefaultValueAnnotation(): Boolean =
@@ -327,6 +348,18 @@ private fun KSValueParameter.hasDefaultValueAnnotation(): Boolean =
 private fun KSValueParameter.isMandatoryEnum(): Boolean {
     val type = type.resolve()
     return !type.isMarkedNullable && type.enumClassOrNull() != null && !hasDefaultValueAnnotation()
+}
+
+/** Whether this is a non-null class with no builder and no special handling, which must be passed to the builder. */
+private fun KSValueParameter.isMandatoryPlainClass(): Boolean {
+    val type = type.resolve()
+    if (type.isMarkedNullable) return false
+    val typeName = type.toTypeName()
+    return type.declaration is KSClassDeclaration &&
+            typeName.copy(nullable = false) !in PRIMITIVE_SPECS &&
+            collectionTypeOrNull(typeName) == null &&
+            type.enumClassOrNull() == null &&
+            type.builderClassOrNull() == null
 }
 
 /** Whether this is a non-null [Builder] class with required properties. [visited] guards against cycles. */
@@ -470,7 +503,7 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
             )
             return null
         }
-        return collectionTypeOrNull(typeName) ?: builderTypeOrNull(type, typeName)
+        return collectionTypeOrNull(typeName) ?: builderTypeOrNull(type, typeName) ?: classTypeOrNull(type, typeName)
     }
 
     if (defaultAnnotation == null) return spec.create(typeName.isNullable, null, typeName)
