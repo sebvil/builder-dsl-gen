@@ -44,6 +44,14 @@ val WrongDefinitionsTest by testSuite {
         result.messages shouldContain "Class MyClass's primary constructor cannot be protected."
     }
 
+    test("generation fails when constructor parameter is not a val or var") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(PLAIN_PARAMETER_DEFINITION)
+        }.compile()
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+        result.messages shouldContain "Constructor parameter foo must be a val or var."
+    }
+
     test("internal constructor generates internal declarations") {
         val compilation = kotlinCompilation().apply {
             sources = listOf(INTERNAL_CONSTRUCTOR_DEFINITION)
@@ -283,6 +291,16 @@ import dev.sebvil.builderDslGen.Builder
 
 @Builder
 open class MyClass protected constructor(val foo: Int)
+    """.trimIndent()
+)
+
+private val PLAIN_PARAMETER_DEFINITION = SourceFile.kotlin(
+    name = "MyClass.kt",
+    contents = """
+import dev.sebvil.builderDslGen.Builder
+
+@Builder
+class MyClass(foo: Int, val bar: Int)
     """.trimIndent()
 )
 

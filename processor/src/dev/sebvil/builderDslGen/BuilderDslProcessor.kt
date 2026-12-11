@@ -107,6 +107,16 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
                 )
                 return data
             }
+            val plainParameters = primaryConstructor.parameters.filter { !it.isVal && !it.isVar }
+            if (plainParameters.isNotEmpty()) {
+                plainParameters.forEach {
+                    logger.error(
+                        "Constructor parameter ${it.name?.asString()} must be a val or var.",
+                        symbol = it
+                    )
+                }
+                return data
+            }
             val processData = primaryConstructor.parameters
                 .fold(initial = data) { acc, property ->
                     property.accept(this, acc)
