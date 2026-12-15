@@ -2,7 +2,7 @@ package dev.sebvil.builderDslGen
 
 import com.tschuchort.compiletesting.KotlinCompilation.ExitCode
 import com.tschuchort.compiletesting.SourceFile
-    import com.tschuchort.compiletesting.kspSourcesDir
+import com.tschuchort.compiletesting.kspSourcesDir
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -25,7 +25,7 @@ val WrongDefinitionsTest by testSuite {
             sources = listOf(MISSING_CONSTRUCTOR_DEFINITION)
         }.compile()
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
-        result.messages shouldContain "Class MyClass must have a primary constructor."
+        result.messages shouldContain "Class MyClass must have a non-empty primary constructor."
     }
 
     test("generation fails when class has a private constructor") {
@@ -324,6 +324,7 @@ import dev.sebvil.builderDslGen.Required
 private class MyClass(val foo: Int)
     """.trimIndent()
 )
+
 @OptIn(ExperimentalCompilerApi::class)
 private fun com.tschuchort.compiletesting.KotlinCompilation.generatedBuilderSource(): String =
     kspSourcesDir.walkTopDown().first { it.isFile && it.name.endsWith("Builder.kt") }.readText()

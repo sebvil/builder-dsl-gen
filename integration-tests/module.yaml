@@ -2,8 +2,8 @@ product:
   type: lib
   platforms:
     - jvm
-  
-apply: 
+
+apply:
   - //templates/tests.module-template.yaml
 
 settings:

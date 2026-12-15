@@ -1,0 +1,5 @@
+[versions]
+arrow = "2.3.0"
+
+[libraries]
+arrow-core = { group = "io.arrow-kt", name = "arrow-core", version.ref = "arrow" }

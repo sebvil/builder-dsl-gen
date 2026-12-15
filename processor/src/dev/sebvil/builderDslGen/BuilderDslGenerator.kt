@@ -6,11 +6,11 @@ import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.LambdaTypeName
 import com.squareup.kotlinpoet.MemberName
+import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
-import com.squareup.kotlinpoet.TypeName
-import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.UNIT
 import com.squareup.kotlinpoet.WildcardTypeName
@@ -105,7 +105,9 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
             }
             addFunction(
                 FunSpec.builder(name)
-                    .addParameters(mandatory.map { (parameter, type) -> ParameterSpec.builder(parameter, type).build() })
+                    .addParameters(mandatory.map { (parameter, type) ->
+                        ParameterSpec.builder(parameter, type).build()
+                    })
                     .addParameter(buildActionParameter(propertyType.builderClassName))
                     .addCode(body)
                     .build()

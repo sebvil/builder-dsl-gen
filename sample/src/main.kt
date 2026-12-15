@@ -11,5 +11,5 @@ data class Foo(val foo: String? = null)
 data class Baz(val baz: Boolean = false)
 
 fun main() {
-   println("Hello")
+    println("Hello")
 }

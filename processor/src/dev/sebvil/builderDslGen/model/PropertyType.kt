@@ -1,8 +1,16 @@
+@file:OptIn(ExperimentalRaiseAccumulateApi::class)
+
 package dev.sebvil.builderDslGen.model
 
+import arrow.core.raise.ExperimentalRaiseAccumulateApi
+import arrow.core.raise.RaiseAccumulate
+import arrow.core.raise.context.accumulating
+import arrow.core.raise.context.ensure
+import arrow.core.raise.context.ensureNotNull
+import arrow.core.raise.context.ensureOrAccumulate
+import arrow.core.raise.context.raise
 import com.google.devtools.ksp.KspExperimental
 import com.google.devtools.ksp.isAnnotationPresent
-import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
@@ -11,11 +19,11 @@ import com.google.devtools.ksp.symbol.KSValueParameter
 import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.BYTE
 import com.squareup.kotlinpoet.CHAR
-import com.squareup.kotlinpoet.COLLECTION as KP_COLLECTION
 import com.squareup.kotlinpoet.ClassName
-import com.squareup.kotlinpoet.ITERABLE as KP_ITERABLE
-import com.squareup.kotlinpoet.LIST as KP_LIST
-import com.squareup.kotlinpoet.MAP as KP_MAP
+import com.squareup.kotlinpoet.DOUBLE
+import com.squareup.kotlinpoet.FLOAT
+import com.squareup.kotlinpoet.INT
+import com.squareup.kotlinpoet.LONG
 import com.squareup.kotlinpoet.MUTABLE_COLLECTION
 import com.squareup.kotlinpoet.MUTABLE_ITERABLE
 import com.squareup.kotlinpoet.MUTABLE_LIST
@@ -23,11 +31,6 @@ import com.squareup.kotlinpoet.MUTABLE_MAP
 import com.squareup.kotlinpoet.MUTABLE_SET
 import com.squareup.kotlinpoet.ParameterizedTypeName
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
-import com.squareup.kotlinpoet.SET as KP_SET
-import com.squareup.kotlinpoet.DOUBLE
-import com.squareup.kotlinpoet.FLOAT
-import com.squareup.kotlinpoet.INT
-import com.squareup.kotlinpoet.LONG
 import com.squareup.kotlinpoet.SHORT
 import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeName
@@ -53,8 +56,13 @@ import dev.sebvil.builderDslGen.DefaultUInt
 import dev.sebvil.builderDslGen.DefaultULong
 import dev.sebvil.builderDslGen.DefaultUShort
 import dev.sebvil.builderDslGen.Required
-import javax.lang.model.type.PrimitiveType
+import dev.sebvil.builderDslGen.validation.ProcessorError
 import kotlin.reflect.KClass
+import com.squareup.kotlinpoet.COLLECTION as KP_COLLECTION
+import com.squareup.kotlinpoet.ITERABLE as KP_ITERABLE
+import com.squareup.kotlinpoet.LIST as KP_LIST
+import com.squareup.kotlinpoet.MAP as KP_MAP
+import com.squareup.kotlinpoet.SET as KP_SET
 
 sealed interface PropertyType {
 
@@ -476,8 +484,8 @@ private val PRIMITIVE_SPECS: Map<TypeName, PrimitiveSpec> = mapOf(
 private val DEFAULT_VALUE_ANNOTATION_NAMES: Set<String> =
     (PRIMITIVE_SPECS.values.map { it.annotation } + DefaultEnum::class).mapNotNull { it.qualifiedName }.toSet()
 
-context(logger: KSPLogger)
-companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter): PropertyType? {
+context(_: RaiseAccumulate<ProcessorError>)
+companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter): PropertyType {
     val propertyName = valueParameter.name?.asString()
     val type = valueParameter.type.resolve()
     val typeName = type.toTypeName()
@@ -485,69 +493,73 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
     val defaultAnnotations = valueParameter.annotations
         .filter { it.qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES }
         .toList()
-    if (defaultAnnotations.size > 1) {
-        logger.error("Property $propertyName has more than one default value annotation.", symbol = valueParameter)
-        return null
+
+    ensure(defaultAnnotations.size <= 1) {
+        ProcessorError(
+            "Property $propertyName has more than one default value annotation.",
+            symbol = valueParameter
+        )
     }
     val defaultAnnotation = defaultAnnotations.firstOrNull()
-
     val enumClass = type.enumClassOrNull()
     if (enumClass != null) return enumType(valueParameter, enumClass, typeName, defaultAnnotation)
 
     val spec = PRIMITIVE_SPECS[typeName.copy(nullable = false)]
     if (spec == null) {
-        if (defaultAnnotation != null) {
-            logger.error(
-                "Property $propertyName of type $typeName does not support default value annotations.",
+        ensure(defaultAnnotation == null) {
+            ProcessorError(
+                message = "Property $propertyName of type $typeName does not support default value annotations.",
                 symbol = valueParameter
             )
-            return null
         }
-        return collectionTypeOrNull(typeName) ?: builderTypeOrNull(type, typeName) ?: classTypeOrNull(type, typeName)
+        return ensureNotNull(
+            collectionTypeOrNull(typeName) ?: builderTypeOrNull(type, typeName) ?: classTypeOrNull(type, typeName)
+        ) {
+            ProcessorError(message = "Property $propertyName has unsupported type.", symbol = valueParameter)
+        }
     }
 
     if (defaultAnnotation == null) return spec.create(typeName.isNullable, null, typeName)
 
-    if (defaultAnnotation.qualifiedName() != spec.annotation.qualifiedName) {
-        logger.error(
-            "Property $propertyName only supports the ${spec.annotation.simpleName} annotation.",
+    ensure(defaultAnnotation.qualifiedName() == spec.annotation.qualifiedName) {
+        ProcessorError(
+            message = "Property $propertyName only supports the ${spec.annotation.simpleName} annotation.",
             symbol = valueParameter
         )
-        return null
     }
     return spec.create(typeName.isNullable, defaultAnnotation.value(), typeName)
 }
 
-/** Builds the type of an enum property, reporting an error if [defaultAnnotation] doesn't name one of its entries. */
-context(logger: KSPLogger)
+/** Builds the type of enum property, reporting an error if [defaultAnnotation] doesn't name one of its entries. */
+context(_: RaiseAccumulate<ProcessorError>)
 private fun enumType(
     valueParameter: KSValueParameter,
     enumClass: KSClassDeclaration,
     typeName: TypeName,
     defaultAnnotation: KSAnnotation?,
-): PropertyType.EnumType? {
+): PropertyType.EnumType {
     val propertyName = valueParameter.name?.asString()
     val enumClassName = enumClass.toClassName()
-    var default: String? = null
-    if (defaultAnnotation != null) {
-        if (defaultAnnotation.qualifiedName() != DefaultEnum::class.qualifiedName) {
-            logger.error(
-                "Property $propertyName only supports the ${DefaultEnum::class.simpleName} annotation.",
+    val default by accumulating {
+        defaultAnnotation ?: return@accumulating null
+        ensure(defaultAnnotation.qualifiedName() == DefaultEnum::class.qualifiedName) {
+            ProcessorError(
+                message = "Property $propertyName only supports the ${DefaultEnum::class.simpleName} annotation.",
                 symbol = valueParameter
             )
-            return null
         }
-        default = defaultAnnotation.value() as? String
+        val defaultValue = defaultAnnotation.value<String>()
         val entries = enumClass.enumEntryNames()
-        if (default !in entries) {
-            logger.error(
-                "Property $propertyName has default \"$default\", which is not an entry of " +
+        ensureOrAccumulate(defaultValue in entries) {
+            ProcessorError(
+                "Property $propertyName has default \"$defaultValue\", which is not an entry of " +
                         "${enumClassName.canonicalName}. Entries: ${entries.joinToString()}.",
                 symbol = valueParameter
             )
-            return null
         }
+        defaultValue
     }
+
     return PropertyType.EnumType(
         isNullable = typeName.isNullable,
         typeName = typeName,
@@ -556,9 +568,17 @@ private fun enumType(
     )
 }
 
-private fun KSAnnotation.value(): Any? =
-    arguments.firstOrNull { it.name?.asString() == "value" }?.value
+context(_: RaiseAccumulate<ProcessorError>)
+inline fun <reified T : Any> KSAnnotation.value(): T {
+    val value = arguments.firstOrNull { it.name?.asString() == "value" }?.value
         ?: arguments.firstOrNull()?.value
+    if (value is T) {
+        return value
+    } else {
+        raise(ProcessorError("${this.shortName.asString()} has an unsupported value $value", this))
+    }
+
+}
 
 private fun KSAnnotation.qualifiedName(): String? =
     annotationType.resolve().declaration.qualifiedName?.asString()
