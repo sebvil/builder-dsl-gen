@@ -1,5 +1,6 @@
 package dev.sebvil.builderDslGen
 
+import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
@@ -12,8 +13,8 @@ import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.UNIT
-import com.squareup.kotlinpoet.WildcardTypeName
 import com.squareup.kotlinpoet.buildCodeBlock
 import com.squareup.kotlinpoet.joinToCode
 import com.squareup.kotlinpoet.ksp.addOriginatingKSFile
@@ -21,13 +22,16 @@ import dev.sebvil.builderDslGen.model.CollectionKind
 import dev.sebvil.builderDslGen.model.ProcessedClassData
 import dev.sebvil.builderDslGen.model.ProcessedProperty
 import dev.sebvil.builderDslGen.model.PropertyType
-import dev.sebvil.builderDslGen.model.builderClassNameFor
+import dev.sebvil.builderDslGen.model.getBuilderClassName
 import dev.sebvil.builderDslGen.model.getDefault
 
 class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
     private val className = processedClassData.className.simpleName
-    private val builderClassName = builderClassNameFor(processedClassData.className)
+    private val builderClassName = getBuilderClassName(processedClassData.className)
+    val typeArguments = processedClassData.typeArguments
+
+    private val builderType = builderClassName.maybeParameterizedBy(typeArguments)
 
     private val properties = processedClassData.properties
 
@@ -38,12 +42,14 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
             addBuilderClass()
             if (properties.none { it.isRequired }) addPopulateFromFunction()
             addToBuilderFunction()
+            addDslFunction()
         }.build()
     }
 
     private fun FileSpec.Builder.addBuilderClass() {
         val classSpec =
             TypeSpec.classBuilder(className = builderClassName)
+                .addTypeVariables(typeArguments)
                 .addModifiers(visibility)
                 .addOriginatingKSFile(processedClassData.containingFile!!)
                 .apply {
@@ -51,21 +57,20 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                     addProperties()
                     addNestedBuilderFunctions()
                     addBuildMethod()
-                    addDslFunction()
                 }.build()
         addType(classSpec)
     }
 
     private fun TypeSpec.Builder.addProperties() {
         properties.forEach { (name, propertyType, isRequired) ->
-            // Required nested classes are held as the class itself, not as its builder.
-            val type = if (isRequired && propertyType is PropertyType.BuilderType) propertyType.typeName
+            val type = if (isRequired && (propertyType is PropertyType.BuilderType ||
+                        propertyType is PropertyType.CollectionType && propertyType.isMutable)
+            ) propertyType.typeName
             else propertyType.builderTypeName
             addProperty(
                 PropertySpec.builder(name, type)
                     .mutable(mutable = !isRequired && propertyType.isReassignable).apply {
                         if (!isRequired && propertyType is PropertyType.BuilderType && propertyType.isNullable) {
-                            // Only generated code assigns it: the nested DSL function and `toBuilder`.
                             mutable(mutable = true)
                             setter(FunSpec.setterBuilder().addModifiers(KModifier.INTERNAL).build())
                         }
@@ -80,10 +85,6 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
         }
     }
 
-    /**
-     * For each optional nested builder property, adds a function of the same name that configures it. If the
-     * nested builder has mandatory constructor parameters, the function takes them and creates a new builder.
-     */
     private fun TypeSpec.Builder.addNestedBuilderFunctions() {
         properties.forEach { (name, propertyType, isRequired) ->
             if (isRequired || propertyType !is PropertyType.BuilderType) return@forEach
@@ -92,23 +93,23 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                 CodeBlock.of(
                     "this.%N = %T(%L).apply(buildAction)\n",
                     name,
-                    propertyType.builderClassName,
-                    mandatory.map { (parameter, _) -> CodeBlock.of("%N = %N", parameter, parameter) }.joinToCode(),
+                    propertyType.parameterizedBuilderName,
+                    mandatory.map { [parameter, _] -> CodeBlock.of("%N = %N", parameter, parameter) }.joinToCode(),
                 )
             } else if (propertyType.isNullable) {
                 CodeBlock.of(
                     "this.%N = (this.%N ?: %T()).apply(buildAction)\n",
-                    name, name, propertyType.builderClassName,
+                    name, name, propertyType.parameterizedBuilderName,
                 )
             } else {
                 CodeBlock.of("this.%N.apply(buildAction)\n", name)
             }
             addFunction(
                 FunSpec.builder(name)
-                    .addParameters(mandatory.map { (parameter, type) ->
+                    .addParameters(mandatory.map { [parameter, type] ->
                         ParameterSpec.builder(parameter, type).build()
                     })
-                    .addParameter(buildActionParameter(propertyType.builderClassName))
+                    .addParameter(buildActionParameter(propertyType.parameterizedBuilderName))
                     .addCode(body)
                     .build()
             )
@@ -124,27 +125,22 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
         primaryConstructor(constructor)
     }
 
-    /**
-     * Adds `populateFrom()`, which fills a new builder with an instance's values. It is only generated when there
-     * are no required properties, since those can only be set through the constructor. Builders of classes
-     * containing this one use it, because their nested builder property can't be replaced.
-     */
     private fun FileSpec.Builder.addPopulateFromFunction() {
         addFunction(
             FunSpec.builder(POPULATE_FROM)
                 .addModifiers(visibility)
-                .receiver(builderClassName)
-                .addParameter("source", processedClassData.className)
+                .addTypeVariables(typeArguments)
+                .receiver(builderType)
+                .addParameter("source", processedClassData.className.maybeParameterizedBy(typeArguments))
                 .addCode(populateStatements(builder = "this", source = "source"))
                 .build()
         )
     }
 
-    /** Adds `toBuilder()`, which returns a new builder populated from an instance. */
     private fun FileSpec.Builder.addToBuilderFunction() {
         val required = properties.filter { it.isRequired }
         val body = buildCodeBlock {
-            add("return %T(", builderClassName)
+            add("return %T(", builderType)
             if (required.isNotEmpty()) {
                 add("\n")
                 indent()
@@ -165,14 +161,14 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
         addFunction(
             FunSpec.builder(TO_BUILDER)
                 .addModifiers(visibility)
-                .receiver(processedClassData.className)
-                .returns(builderClassName)
+                .addTypeVariables(typeArguments)
+                .receiver(processedClassData.className.maybeParameterizedBy(typeArguments))
+                .returns(builderType)
                 .addCode(body)
                 .build()
         )
     }
 
-    /** Copies every optional property of [source] into [builder]. */
     private fun populateStatements(builder: String, source: String): CodeBlock = buildCodeBlock {
         properties.filterNot { it.isRequired }.forEach {
             add("%L\n", it.populateStatement(builder, source))
@@ -182,7 +178,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     private fun TypeSpec.Builder.addBuildMethod() {
         addFunction(
             FunSpec.builder("build")
-                .returns(processedClassData.className)
+                .returns(processedClassData.className.maybeParameterizedBy(typeArguments))
                 .addStatement("return %T(", processedClassData.className)
                 .apply {
                     val codeBlock: CodeBlock = buildCodeBlock {
@@ -201,7 +197,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
     private fun FileSpec.Builder.addDslFunction() {
         val body = buildCodeBlock {
-            add("return %T(", builderClassName)
+            add("return %T(", builderType)
             if (properties.any { it.isRequired }) {
                 add("\n")
                 indent()
@@ -213,8 +209,9 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
             add(").apply(buildAction).build()")
         }
         val function = FunSpec.builder("build$className").addModifiers(visibility).addRequiredParams()
-            .returns(processedClassData.className).apply {
-                addParameter(buildActionParameter(builderClassName))
+            .addTypeVariables(typeArguments)
+            .returns(processedClassData.className.maybeParameterizedBy(typeArguments)).apply {
+                addParameter(buildActionParameter(receiver = builderType))
             }
             .addCode(body).build()
         addFunction(function)
@@ -233,10 +230,6 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     }
 }
 
-/**
- * Type the builder stores: collections are always held in their mutable form, and classes annotated with
- * [Builder] are held as their builder.
- */
 private val PropertyType.builderTypeName: TypeName
     get() = when (this) {
         is PropertyType.CollectionType -> builderTypeName
@@ -246,10 +239,6 @@ private val PropertyType.builderTypeName: TypeName
         is PropertyType.Primitive<*> -> typeName
     }
 
-/**
- * Whether an optional property of this type is a `var`. Collections and nested builders are modified in place,
- * except nullable collections, which could otherwise never be set to anything but null.
- */
 private val PropertyType.isReassignable: Boolean
     get() = when (this) {
         is PropertyType.CollectionType -> isNullable
@@ -259,11 +248,9 @@ private val PropertyType.isReassignable: Boolean
         is PropertyType.Primitive<*> -> true
     }
 
-/** Type accepted by the builder constructor / DSL function for required properties. */
 private val PropertyType.requiredParamTypeName: TypeName
     get() = typeName
 
-/** Default for a required constructor parameter: only set if it was declared with a default value annotation. */
 private fun PropertyType.getRequiredParamDefault(): CodeBlock? {
     val hasDefault = when (this) {
         is PropertyType.Primitive<*> -> default != null
@@ -290,18 +277,12 @@ private fun ProcessedProperty.buildExpression(): CodeBlock {
 private const val TO_BUILDER = "toBuilder"
 private const val POPULATE_FROM = "populateFrom"
 
-/** The constructor argument `toBuilder()` passes for a required property. */
 private fun ProcessedProperty.requiredArgument(): CodeBlock {
     val type = propertyType
-    // Immutable collections are copied by the builder's initializer, but mutable ones would be shared.
     if (type !is PropertyType.CollectionType || !type.isMutable) return CodeBlock.of("this.%N", name)
     return CodeBlock.of("this.%N%L.%L()", name, if (type.isNullable) "?" else "", type.kind.toMutableFunction)
 }
 
-/**
- * Copies one optional property. `var`s are assigned, while collections and nested builders held in a `val` are
- * filled in place.
- */
 private fun ProcessedProperty.populateStatement(builder: String, source: String): CodeBlock {
     val target = CodeBlock.of("%L.%N", builder, name)
     val value = CodeBlock.of("%L.%N", source, name)
@@ -309,14 +290,16 @@ private fun ProcessedProperty.populateStatement(builder: String, source: String)
         is PropertyType.Primitive<*>, is PropertyType.EnumType, is PropertyType.ClassType ->
             CodeBlock.of("%L = %L", target, value)
 
-        is PropertyType.CollectionType ->
-            if (type.isNullable) CodeBlock.of("%L = %L?.%L()", target, value, type.kind.toMutableFunction)
+        is PropertyType.CollectionType -> {
+            val source = type.readableSource(value)
+            if (type.isNullable) CodeBlock.of("%L = %L?.%L()", target, source, type.kind.toMutableFunction)
             else CodeBlock.of(
                 "%L.%L(%L)",
                 type.writableTarget(target),
                 if (type.kind == CollectionKind.MAP) "putAll" else "addAll",
-                value,
+                source,
             )
+        }
 
         is PropertyType.BuilderType -> {
             val packageName = type.builderClassName.packageName
@@ -329,24 +312,24 @@ private fun ProcessedProperty.populateStatement(builder: String, source: String)
     }
 }
 
-/**
- * [target], cast if its type can't be added to: a declared `MutableIterable` has no `addAll`, and neither does a
- * collection with `out` elements.
- */
 private fun PropertyType.CollectionType.writableTarget(target: CodeBlock): CodeBlock {
-    val typeArguments = (typeName as ParameterizedTypeName).typeArguments
-    val isMutableIterable = isMutable && kind == CollectionKind.ITERABLE
-    if (!isMutableIterable && typeArguments.none { it is WildcardTypeName }) return target
-    val writableType = kind.builderClass.parameterizedBy(
-        typeArguments.map { if (it is WildcardTypeName) it.outTypes.single() else it }
-    )
-    return CodeBlock.of("(%L as %T)", target, writableType)
+    if (!(isMutable && kind == CollectionKind.ITERABLE)) return target
+    val writable = kind.builderClass.parameterizedBy((builderTypeName as ParameterizedTypeName).typeArguments)
+    return CodeBlock.of("(%L as %T)", target, writable)
+}
+
+private fun PropertyType.CollectionType.readableSource(value: CodeBlock): CodeBlock {
+    if (!hasConsumerProjection) return value
+    val readable = kind.immutableClass.parameterizedBy(
+        (builderTypeName as ParameterizedTypeName).typeArguments
+    ).copy(nullable = isNullable)
+    return CodeBlock.of("(%L as %T)", value, readable)
 }
 
 fun PropertyType.getDefaultValue(): CodeBlock {
     return when (this) {
         is PropertyType.BuilderType -> {
-            if (isNullable) CodeBlock.of("null") else CodeBlock.of("%T()", builderClassName)
+            if (isNullable) CodeBlock.of("null") else CodeBlock.of("%T()", parameterizedBuilderName)
         }
 
         is PropertyType.CollectionType -> {
@@ -402,4 +385,8 @@ fun PropertyType.getDefaultValue(): CodeBlock {
         }
     }
 
+}
+
+fun ClassName.maybeParameterizedBy(typeArguments: List<TypeVariableName>): TypeName {
+    return if (typeArguments.isEmpty()) this else parameterizedBy(typeArguments = typeArguments)
 }

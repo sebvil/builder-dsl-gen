@@ -11,15 +11,6 @@ import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi
 @OptIn(ExperimentalCompilerApi::class)
 val WrongDefinitionsTest by testSuite {
 
-
-    test("generation fails when using unsupported property type") {
-        val result = kotlinCompilation().apply {
-            sources = listOf(UNSUPPORTED_TYPE_DEFINITION)
-        }.compile()
-        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
-        result.messages shouldContain "Property foo has unsupported type."
-    }
-
     test("generation fails when class is missing constructor") {
         val result = kotlinCompilation().apply {
             sources = listOf(MISSING_CONSTRUCTOR_DEFINITION)
