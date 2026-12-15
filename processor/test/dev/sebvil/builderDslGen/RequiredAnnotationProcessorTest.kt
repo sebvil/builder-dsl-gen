@@ -2,11 +2,8 @@ package dev.sebvil.builderDslGen
 
 import com.tschuchort.compiletesting.DiagnosticMessage
 import com.tschuchort.compiletesting.DiagnosticSeverity
-import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.KotlinCompilation.ExitCode
 import com.tschuchort.compiletesting.SourceFile
-import com.tschuchort.compiletesting.symbolProcessorProviders
-import com.tschuchort.compiletesting.useKsp2
 import de.infix.testBalloon.framework.core.testSuite
 import io.kotest.matchers.shouldBe
 import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi

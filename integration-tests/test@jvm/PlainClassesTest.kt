@@ -1,7 +1,6 @@
 import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
 import io.kotest.matchers.shouldBe
-import java.time.DayOfWeek
 import java.util.UUID
 
 /** A class without a builder, like one from a third-party library. */
@@ -23,12 +22,12 @@ val PlainClassesTest by testSuite {
 
         test("is a constructor parameter of the builder") {
             PlainHolderBuilder(plain = Plain(1), uuid = id).build() shouldBe
-                PlainHolder(Plain(1), null, id, "")
+                    PlainHolder(Plain(1), null, id, "")
         }
 
         test("is a parameter of the dsl function") {
             buildPlainHolder(plain = Plain(2), uuid = id) { name = "x" } shouldBe
-                PlainHolder(Plain(2), null, id, "x")
+                    PlainHolder(Plain(2), null, id, "x")
         }
 
         test("makes a class containing it mandatory too") {

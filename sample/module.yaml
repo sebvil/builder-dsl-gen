@@ -2,10 +2,10 @@ product: jvm/app
 
 
 settings:
-  kotlin: 
-    ksp: 
+  kotlin:
+    ksp:
       version: 2.3.15
-      processors: 
+      processors:
         - //processor
 
 dependencies:

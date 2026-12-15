@@ -54,7 +54,7 @@ val EnumsTest by testSuite {
 
         test("makes a class containing it mandatory too") {
             buildHasMandatoryEnum(child = MandatoryEnum(Color.RED, 2)) { }.child shouldBe
-                MandatoryEnum(Color.RED, 2)
+                    MandatoryEnum(Color.RED, 2)
         }
 
         test("is passed to the nested dsl function of a nullable nested class") {

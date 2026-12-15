@@ -16,7 +16,7 @@ val DefaultValueAnnotationProcessorTest by testSuite {
 
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
         result.messages shouldContainMessage
-            "Property foo only supports the DefaultInt annotation."
+                "Property foo only supports the DefaultInt annotation."
     }
 
     test("processor errors when a default-value annotation is used on an unsupported type") {
@@ -26,7 +26,7 @@ val DefaultValueAnnotationProcessorTest by testSuite {
 
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
         result.messages shouldContainMessage
-            "does not support default value annotations."
+                "does not support default value annotations."
     }
 
     test("processor errors when more than one default-value annotation is used") {
@@ -36,7 +36,7 @@ val DefaultValueAnnotationProcessorTest by testSuite {
 
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
         result.messages shouldContainMessage
-            "Property foo has more than one default value annotation."
+                "Property foo has more than one default value annotation."
     }
 
     test("processor errors when DefaultEnum names an unknown entry") {
@@ -46,7 +46,7 @@ val DefaultValueAnnotationProcessorTest by testSuite {
 
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
         result.messages shouldContainMessage
-            "Property foo has default \"PURPLE\", which is not an entry of Color. Entries: RED, GREEN."
+                "Property foo has default \"PURPLE\", which is not an entry of Color. Entries: RED, GREEN."
     }
 
     test("processor errors when another default-value annotation is used on an enum") {
@@ -56,7 +56,7 @@ val DefaultValueAnnotationProcessorTest by testSuite {
 
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
         result.messages shouldContainMessage
-            "Property foo only supports the DefaultEnum annotation."
+                "Property foo only supports the DefaultEnum annotation."
     }
 
     test("processor errors when DefaultEnum is used on a primitive") {
@@ -66,7 +66,7 @@ val DefaultValueAnnotationProcessorTest by testSuite {
 
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
         result.messages shouldContainMessage
-            "Property foo only supports the DefaultInt annotation."
+                "Property foo only supports the DefaultInt annotation."
     }
 
     test("processor errors when DefaultEnum is used on a collection of enums") {
@@ -76,7 +76,7 @@ val DefaultValueAnnotationProcessorTest by testSuite {
 
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
         result.messages shouldContainMessage
-            "does not support default value annotations."
+                "does not support default value annotations."
     }
 }
 
