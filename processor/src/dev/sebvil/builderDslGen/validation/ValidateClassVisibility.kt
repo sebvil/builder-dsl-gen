@@ -29,7 +29,6 @@ fun validateClassVisibility() {
 }
 
 
-/** First class, from this one outwards, that is private or protected, with the modifier name; null if none is. */
 private fun KSClassDeclaration.restrictedVisibility(): Pair<KSClassDeclaration, String>? {
     var current: KSDeclaration? = this
     while (current is KSClassDeclaration) {

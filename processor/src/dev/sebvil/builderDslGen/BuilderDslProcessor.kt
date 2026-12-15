@@ -23,7 +23,9 @@ import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.KSValueParameter
 import com.google.devtools.ksp.validate
 import com.google.devtools.ksp.visitor.KSDefaultVisitor
+import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.ksp.toClassName
+import com.squareup.kotlinpoet.ksp.toTypeVariableName
 import com.squareup.kotlinpoet.ksp.writeTo
 import dev.sebvil.builderDslGen.model.ProcessedClassData
 import dev.sebvil.builderDslGen.model.ProcessedProperty
@@ -89,8 +91,12 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
                         .mapOrAccumulate { property ->
                             property.accept(ConstructorParamVisitor(), Unit).bind()
                         }.map { properties ->
+                            val typeParams = classDeclaration.typeParameters.map {
+                                it.toTypeVariableName().let { v -> TypeVariableName(v.name, v.bounds) }
+                            }
                             ProcessedClassData(
                                 className = classDeclaration.toClassName(),
+                                typeArguments = typeParams,
                                 containingFile = classDeclaration.containingFile,
                                 isInternal = classDeclaration.isEffectivelyInternal() || primaryConstructor.isInternal(),
                                 properties = properties,
@@ -144,7 +150,6 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
     }
 }
 
-/** Whether this class, or any class containing it, is internal. */
 private fun KSClassDeclaration.isEffectivelyInternal(): Boolean {
     var current: KSDeclaration? = this
     while (current is KSClassDeclaration) {

@@ -15,7 +15,10 @@ import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.KSTypeParameter
 import com.google.devtools.ksp.symbol.KSValueParameter
+import com.google.devtools.ksp.symbol.Variance
+import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.BYTE
 import com.squareup.kotlinpoet.CHAR
@@ -32,12 +35,15 @@ import com.squareup.kotlinpoet.MUTABLE_SET
 import com.squareup.kotlinpoet.ParameterizedTypeName
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.SHORT
+import com.squareup.kotlinpoet.STAR
 import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.U_BYTE
 import com.squareup.kotlinpoet.U_INT
 import com.squareup.kotlinpoet.U_LONG
 import com.squareup.kotlinpoet.U_SHORT
+import com.squareup.kotlinpoet.WildcardTypeName
 import com.squareup.kotlinpoet.ksp.toClassName
 import com.squareup.kotlinpoet.ksp.toTypeName
 import dev.sebvil.builderDslGen.Builder
@@ -216,10 +222,20 @@ sealed interface PropertyType {
         private val typeArguments: List<TypeName>
             get() = (typeName as ParameterizedTypeName).typeArguments
 
-        /** Type of the builder property: always a mutable collection. */
+        /**
+         * Type of the builder property: always a mutable collection, without projections (`MutableList<out T>`
+         * is held as `MutableList<T>`) so that it can be added to.
+         */
         val builderTypeName: TypeName
-            get() = if (isMutable) typeName else
-                kind.builderClass.parameterizedBy(typeArguments).copy(nullable = isNullable)
+            get() {
+                val arguments = typeArguments.map { it.withoutProjection() }
+                return if (isMutable) kind.mutableClass.parameterizedBy(arguments).copy(nullable = isNullable)
+                else kind.builderClass.parameterizedBy(arguments).copy(nullable = isNullable)
+            }
+
+        /** Whether an `in` or star projection means elements read from the collection have a wider type. */
+        val hasConsumerProjection: Boolean
+            get() = typeArguments.any { it is WildcardTypeName && (it.inTypes.isNotEmpty() || it == STAR) }
     }
 
     /**
@@ -234,15 +250,28 @@ sealed interface PropertyType {
         val hasRequiredProperties: Boolean,
         /** Parameters of the nested builder's constructor that have no default, so must always be passed. */
         val mandatoryParameters: List<Pair<String, TypeName>>,
+        /** Type arguments the nested class is used with, which its builder is parameterized by. */
+        val builderTypeArguments: List<TypeName> = emptyList(),
     ) : PropertyType {
+        /** The non-null nested builder type, with its type arguments if the nested class is generic. */
+        val parameterizedBuilderName: TypeName
+            get() = if (builderTypeArguments.isEmpty()) builderClassName
+            else builderClassName.parameterizedBy(builderTypeArguments)
+
         /** A non-null class with required properties can't be defaulted, so the parent builder must be given one. */
         val isMandatory: Boolean
             get() = !isNullable && hasRequiredProperties
 
         /** Type of the builder property: the nested class's builder. */
         val builderTypeName: TypeName
-            get() = builderClassName.copy(nullable = isNullable)
+            get() = parameterizedBuilderName.copy(nullable = isNullable)
     }
+}
+
+private fun TypeName.withoutProjection(): TypeName = when {
+    this !is WildcardTypeName -> this
+    inTypes.isNotEmpty() -> inTypes.single()
+    else -> outTypes.single()
 }
 
 /** The supported Kotlin stdlib collection types, with the stdlib functions used to convert between them. */
@@ -269,7 +298,6 @@ private val COLLECTION_KINDS: Map<ClassName, Pair<CollectionKind, Boolean>> =
         listOf(it.immutableClass to (it to false), it.mutableClass to (it to true))
     }.toMap()
 
-/** Returns the collection type for [typeName] if it is a parameterized Kotlin stdlib collection, else null. */
 private fun collectionTypeOrNull(typeName: TypeName): PropertyType.CollectionType? {
     if (typeName !is ParameterizedTypeName) return null
     val [kind, isMutable] = COLLECTION_KINDS[typeName.rawType] ?: return null
@@ -292,38 +320,59 @@ private fun KSClassDeclaration.enumEntryNames(): List<String> =
         .toList()
 
 /** Name of the builder generated for [className]. */
-fun builderClassNameFor(className: ClassName): ClassName =
+fun getBuilderClassName(className: ClassName): ClassName =
     ClassName(className.packageName, "${className.simpleName}Builder")
 
-/** Returns the builder type for [type] if it is a class annotated with [Builder], else null. */
 private fun builderTypeOrNull(type: KSType, typeName: TypeName): PropertyType.BuilderType? {
     val declaration = type.builderClassOrNull() ?: return null
+    val typeArguments = (typeName as? ParameterizedTypeName)?.typeArguments.orEmpty()
+    val substitutions = declaration.typeParameters.map { it.name.asString() }.zip(typeArguments).toMap()
     return PropertyType.BuilderType(
         isNullable = typeName.isNullable,
         typeName = typeName,
-        builderClassName = builderClassNameFor(declaration.toClassName()),
+        builderClassName = getBuilderClassName(declaration.toClassName()),
         hasRequiredProperties = declaration.hasRequiredProperties(),
         mandatoryParameters = declaration.constructorParameters()
             .filter { it.isMandatoryParameter(declaration) }
-            .map { it.name!!.asString() to it.type.resolve().toTypeName() },
+            .map { it.name!!.asString() to it.type.resolve().toTypeName().substitute(substitutions) },
+        builderTypeArguments = typeArguments,
     )
 }
 
-/** Returns the class type for [type] if it is any class without special handling, else null. */
 private fun classTypeOrNull(type: KSType, typeName: TypeName): PropertyType.ClassType? {
-    if (type.declaration !is KSClassDeclaration) return null
+    if (type.declaration !is KSClassDeclaration && typeName !is TypeVariableName) return null
     return PropertyType.ClassType(isNullable = typeName.isNullable, typeName = typeName)
 }
 
-private fun KSType.builderClassOrNull(): KSClassDeclaration? =
-    (declaration as? KSClassDeclaration)?.takeIf { declaration ->
+private fun KSType.builderClassOrNull(): KSClassDeclaration? {
+    if (arguments.any { it.variance != Variance.INVARIANT }) return null
+    return (declaration as? KSClassDeclaration)?.takeIf { declaration ->
         declaration.annotations.any { it.qualifiedName() == Builder::class.qualifiedName }
     }
+}
+
+private fun TypeName.substitute(substitutions: Map<String, TypeName>): TypeName {
+    if (substitutions.isEmpty()) return this
+    return when (this) {
+        is TypeVariableName -> substitutions[name]?.copy(nullable = isNullable || substitutions[name]!!.isNullable)
+            ?: this
+
+        is ParameterizedTypeName ->
+            rawType.parameterizedBy(typeArguments.map { it.substitute(substitutions) }).copy(nullable = isNullable)
+
+        is WildcardTypeName -> when {
+            inTypes.isNotEmpty() -> WildcardTypeName.consumerOf(inTypes.single().substitute(substitutions))
+            outTypes.singleOrNull() == ANY.copy(nullable = true) -> this
+            else -> WildcardTypeName.producerOf(outTypes.single().substitute(substitutions))
+        }
+
+        else -> this
+    }
+}
 
 private fun KSClassDeclaration.constructorParameters(): List<KSValueParameter> =
     primaryConstructor?.parameters.orEmpty()
 
-/** Whether any constructor parameter is annotated [Required], or has a type that must be provided. */
 @OptIn(KspExperimental::class)
 private fun KSClassDeclaration.hasRequiredProperties(visited: Set<KSClassDeclaration> = emptySet()): Boolean =
     constructorParameters().any {
@@ -331,10 +380,6 @@ private fun KSClassDeclaration.hasRequiredProperties(visited: Set<KSClassDeclara
                 it.isMandatoryPlainClass()
     }
 
-/**
- * Whether the builder of [owner] has a constructor parameter without a default for this one: it is required
- * (explicitly or because of its type), has a supported type and no default value annotation.
- */
 @OptIn(KspExperimental::class)
 private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Boolean {
     if (isMandatoryEnum() || isMandatoryClass(visited = setOf(owner)) || isMandatoryPlainClass()) return true
@@ -346,23 +391,23 @@ private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Bo
             collectionTypeOrNull(typeName) != null ||
             type.enumClassOrNull() != null ||
             type.builderClassOrNull() != null ||
-            type.declaration is KSClassDeclaration
+            type.declaration is KSClassDeclaration ||
+            type.declaration is KSTypeParameter
 }
 
 private fun KSValueParameter.hasDefaultValueAnnotation(): Boolean =
     annotations.any { it.qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES }
 
-/** Whether this is a non-null enum without a [DefaultEnum] annotation. */
 private fun KSValueParameter.isMandatoryEnum(): Boolean {
     val type = type.resolve()
     return !type.isMarkedNullable && type.enumClassOrNull() != null && !hasDefaultValueAnnotation()
 }
 
-/** Whether this is a non-null class with no builder and no special handling, which must be passed to the builder. */
 private fun KSValueParameter.isMandatoryPlainClass(): Boolean {
     val type = type.resolve()
     if (type.isMarkedNullable) return false
     val typeName = type.toTypeName()
+    if (type.declaration is KSTypeParameter) return true
     return type.declaration is KSClassDeclaration &&
             typeName.copy(nullable = false) !in PRIMITIVE_SPECS &&
             collectionTypeOrNull(typeName) == null &&
@@ -370,7 +415,6 @@ private fun KSValueParameter.isMandatoryPlainClass(): Boolean {
             type.builderClassOrNull() == null
 }
 
-/** Whether this is a non-null [Builder] class with required properties. [visited] guards against cycles. */
 private fun KSValueParameter.isMandatoryClass(visited: Set<KSClassDeclaration>): Boolean {
     val type = type.resolve()
     if (type.isMarkedNullable) return false
