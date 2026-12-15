@@ -41,11 +41,12 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
     }
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
-        resolver
+        val [valid, invalid] = resolver
             .getSymbolsWithAnnotation(Builder::class.java.canonicalName!!)
-            .filter {
+            .partition {
                 it.validate(apiFeatures = apiFeatures)
             }
+        valid
             .filterIsInstance<KSClassDeclaration>()
             .forEach {
                 it.accept(DataClassVisitor(), Unit).let { res ->
@@ -65,7 +66,7 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
                 }
             }
 
-        return emptyList()
+        return invalid
     }
 
     inner class DataClassVisitor :
