@@ -218,6 +218,11 @@ sealed interface PropertyType {
         override val typeName: TypeName,
         val kind: CollectionKind,
         val isMutable: Boolean,
+        /**
+         * For a `vararg` constructor parameter, the name of the stdlib function that converts the builder's list into
+         * the array the constructor takes (`toTypedArray`, `toIntArray`, ...); null for other collections.
+         */
+        val varargToArrayFunction: String? = null,
     ) : PropertyType {
         private val typeArguments: List<TypeName>
             get() = (typeName as ParameterizedTypeName).typeArguments
@@ -306,6 +311,63 @@ private fun collectionTypeOrNull(typeName: TypeName): PropertyType.CollectionTyp
         typeName = typeName,
         kind = kind,
         isMutable = isMutable,
+    )
+}
+
+private val PRIMITIVE_ARRAYS: Map<ClassName, Pair<TypeName, String>> = mapOf(
+    ClassName("kotlin", "BooleanArray") to (BOOLEAN to "toBooleanArray"),
+    ClassName("kotlin", "ByteArray") to (BYTE to "toByteArray"),
+    ClassName("kotlin", "ShortArray") to (SHORT to "toShortArray"),
+    ClassName("kotlin", "IntArray") to (INT to "toIntArray"),
+    ClassName("kotlin", "LongArray") to (LONG to "toLongArray"),
+    ClassName("kotlin", "CharArray") to (CHAR to "toCharArray"),
+    ClassName("kotlin", "FloatArray") to (FLOAT to "toFloatArray"),
+    ClassName("kotlin", "DoubleArray") to (DOUBLE to "toDoubleArray"),
+    ClassName("kotlin", "UByteArray") to (U_BYTE to "toUByteArray"),
+    ClassName("kotlin", "UShortArray") to (U_SHORT to "toUShortArray"),
+    ClassName("kotlin", "UIntArray") to (U_INT to "toUIntArray"),
+    ClassName("kotlin", "ULongArray") to (U_LONG to "toULongArray"),
+)
+
+/**
+ * A `vararg` parameter, which the builder holds as a (mutable) list of its elements. KSP may report the parameter's
+ * type as either the element type or the array type, so both are handled.
+ */
+context(_: RaiseAccumulate<ProcessorError>)
+private fun varargTypeOrNull(valueParameter: KSValueParameter, typeName: TypeName): PropertyType.CollectionType {
+    val raw = (typeName as? ParameterizedTypeName)?.rawType ?: (typeName as? ClassName)
+    val primitive = PRIMITIVE_ARRAYS[raw]
+    val array = raw == ClassName("kotlin", "Array") && typeName is ParameterizedTypeName
+    val element: TypeName
+    val toArray: String
+    when {
+        primitive != null -> {
+            element = primitive.first
+            toArray = primitive.second
+        }
+
+        array -> {
+            element = typeName.typeArguments.single().withoutProjection()
+            toArray = "toTypedArray"
+        }
+
+        else -> {
+            element = typeName
+            toArray = PRIMITIVE_ARRAYS.values.firstOrNull { it.first == typeName }?.second ?: "toTypedArray"
+        }
+    }
+    ensure(toArray != "toTypedArray" || element !is TypeVariableName) {
+        ProcessorError(
+            message = "Property ${valueParameter.name?.asString()} is a vararg of a type parameter, which is not supported.",
+            symbol = valueParameter
+        )
+    }
+    return PropertyType.CollectionType(
+        isNullable = false,
+        typeName = KP_LIST.parameterizedBy(element),
+        kind = CollectionKind.LIST,
+        isMutable = false,
+        varargToArrayFunction = toArray,
     )
 }
 
@@ -545,6 +607,15 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
         )
     }
     val defaultAnnotation = defaultAnnotations.firstOrNull()
+    if (valueParameter.isVararg) {
+        ensure(defaultAnnotation == null) {
+            ProcessorError(
+                message = "Property $propertyName of type $typeName does not support default value annotations.",
+                symbol = valueParameter
+            )
+        }
+        return varargTypeOrNull(valueParameter, typeName)
+    }
     val enumClass = type.enumClassOrNull()
     if (enumClass != null) return enumType(valueParameter, enumClass, typeName, defaultAnnotation)
 
