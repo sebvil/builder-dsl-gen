@@ -223,6 +223,7 @@ sealed interface PropertyType {
          * the array the constructor takes (`toTypedArray`, `toIntArray`, ...); null for other collections.
          */
         val varargToArrayFunction: String? = null,
+        val elementBuilder: BuilderType? = null,
     ) : PropertyType {
         private val typeArguments: List<TypeName>
             get() = (typeName as ParameterizedTypeName).typeArguments
@@ -314,6 +315,14 @@ private fun collectionTypeOrNull(typeName: TypeName): PropertyType.CollectionTyp
     )
 }
 
+private fun PropertyType.CollectionType.withElementBuilder(type: KSType): PropertyType.CollectionType {
+    if (kind == CollectionKind.MAP || (isMutable && kind == CollectionKind.ITERABLE)) return this
+    val elementType = type.arguments.singleOrNull()?.type?.resolve() ?: return this
+    if (elementType.isMarkedNullable) return this
+    val elementName = (typeName as ParameterizedTypeName).typeArguments.single().withoutProjection()
+    return copy(elementBuilder = builderTypeOrNull(elementType, elementName))
+}
+
 private val PRIMITIVE_ARRAYS: Map<ClassName, Pair<TypeName, String>> = mapOf(
     ClassName("kotlin", "BooleanArray") to (BOOLEAN to "toBooleanArray"),
     ClassName("kotlin", "ByteArray") to (BYTE to "toByteArray"),
@@ -368,7 +377,16 @@ private fun varargTypeOrNull(valueParameter: KSValueParameter, typeName: TypeNam
         kind = CollectionKind.LIST,
         isMutable = false,
         varargToArrayFunction = toArray,
+        elementBuilder = varargElementBuilder(valueParameter, element),
     )
+}
+
+private fun varargElementBuilder(valueParameter: KSValueParameter, element: TypeName): PropertyType.BuilderType? {
+    val type = valueParameter.type.resolve()
+    val isArray = type.declaration.qualifiedName?.asString() == "kotlin.Array"
+    val elementType = if (isArray) type.arguments.singleOrNull()?.type?.resolve() ?: return null else type
+    if (elementType.isMarkedNullable) return null
+    return builderTypeOrNull(elementType, element)
 }
 
 private fun KSType.enumClassOrNull(): KSClassDeclaration? =
@@ -628,7 +646,9 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
             )
         }
         return ensureNotNull(
-            collectionTypeOrNull(typeName) ?: builderTypeOrNull(type, typeName) ?: classTypeOrNull(type, typeName)
+            collectionTypeOrNull(typeName)?.withElementBuilder(type)
+                ?: builderTypeOrNull(type, typeName)
+                ?: classTypeOrNull(type, typeName)
         ) {
             ProcessorError(message = "Property $propertyName has unsupported type.", symbol = valueParameter)
         }

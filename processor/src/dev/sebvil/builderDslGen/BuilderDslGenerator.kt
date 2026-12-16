@@ -92,7 +92,15 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     }
 
     private fun TypeSpec.Builder.addNestedBuilderFunctions() {
+        val usedNames = properties.filter { it.propertyType is PropertyType.BuilderType && !it.isRequired }
+            .map { it.name }.toMutableSet()
         properties.forEach { (name, propertyType, isRequired) ->
+            if (propertyType is PropertyType.CollectionType && propertyType.elementBuilder != null &&
+                !(isRequired && propertyType.isNullable)
+            ) {
+                val functionName = singularName(name)
+                if (usedNames.add(functionName)) addElementFunction(name, functionName, propertyType)
+            }
             if (isRequired || propertyType !is PropertyType.BuilderType) return@forEach
             val mandatory = propertyType.mandatoryParameters
             val body = if (mandatory.isNotEmpty()) {
@@ -120,6 +128,43 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                     .build()
             )
         }
+    }
+
+    /** Adds `member { ... }` for a `members` collection: builds an element and appends it. */
+    private fun TypeSpec.Builder.addElementFunction(
+        property: String,
+        functionName: String,
+        type: PropertyType.CollectionType,
+    ) {
+        val element = type.elementBuilder!!
+        val mandatory = element.mandatoryParameters
+        val newElement = CodeBlock.of(
+            "%T(%L).apply(buildAction).build()",
+            element.parameterizedBuilderName,
+            mandatory.map { [parameter, _] -> CodeBlock.of("%N = %N", parameter, parameter) }.joinToCode(),
+        )
+        val body = if (type.isNullable) CodeBlock.of(
+            "val element = %L\n(this.%N ?: %M<%T>().also { this.%N = it }).add(element)\n",
+            newElement, property, MemberName("kotlin.collections", type.kind.newMutableFunction),
+            element.typeName.copy(nullable = false), property,
+        ) else CodeBlock.of("this.%N.add(%L)\n", property, newElement)
+        addFunction(
+            FunSpec.builder(functionName)
+                .addParameters(mandatory.map { [parameter, parameterType] ->
+                    ParameterSpec.builder(parameter, parameterType).build()
+                })
+                .addParameter(buildActionParameter(element.parameterizedBuilderName))
+                .addCode(body)
+                .build()
+        )
+    }
+
+    private fun singularName(name: String): String = when {
+        name.length > 3 && name.endsWith("ies") -> name.dropLast(3) + "y"
+        name.length > 4 && (name.endsWith("sses") || name.endsWith("xes") || name.endsWith("ches") ||
+                name.endsWith("shes")) -> name.dropLast(2)
+        name.length > 1 && name.endsWith("s") && !name.endsWith("ss") -> name.dropLast(1)
+        else -> name
     }
 
     private fun buildActionParameter(receiver: TypeName): ParameterSpec =
