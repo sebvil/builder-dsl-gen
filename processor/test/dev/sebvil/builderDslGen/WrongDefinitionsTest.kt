@@ -139,6 +139,22 @@ val WrongDefinitionsTest by testSuite {
         result.exitCode shouldBe ExitCode.COMPILATION_ERROR
         result.messages shouldContain "must be a concrete class, but it is an object"
     }
+
+    test("generation fails for private property") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(PRIVATE_PROPERTY_DEFINITION)
+        }.compile()
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+        result.messages shouldContain "Property foo cannot be private."
+    }
+
+    test("generation fails for protected property") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(PROTECTED_PROPERTY_DEFINITION)
+        }.compile()
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+        result.messages shouldContain "Property foo cannot be protected."
+    }
 }
 
 private val NON_CONCRETE_ABSTRACT_DEFINITION = SourceFile.kotlin(
@@ -316,6 +332,27 @@ private class MyClass(val foo: Int)
     """.trimIndent()
 )
 
+private val PRIVATE_PROPERTY_DEFINITION = SourceFile.kotlin(
+    name = "MyClass.kt",
+    contents = """
+import dev.sebvil.builderDslGen.Builder
+import dev.sebvil.builderDslGen.Required
+
+@Builder
+class MyClass(private val foo: Int)
+    """.trimIndent()
+)
+
+private val PROTECTED_PROPERTY_DEFINITION = SourceFile.kotlin(
+    name = "MyClass.kt",
+    contents = """
+import dev.sebvil.builderDslGen.Builder
+import dev.sebvil.builderDslGen.Required
+
+@Builder
+open class MyClass(protected val foo: Int)
+    """.trimIndent()
+)
 @OptIn(ExperimentalCompilerApi::class)
 private fun com.tschuchort.compiletesting.KotlinCompilation.generatedBuilderSource(): String =
     kspSourcesDir.walkTopDown().first { it.isFile && it.name.endsWith("Builder.kt") }.readText()
