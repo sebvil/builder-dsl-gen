@@ -281,6 +281,7 @@ private fun ProcessedProperty.buildExpression(): CodeBlock {
         return CodeBlock.of("%L%L.build()", name, if (type.isNullable) "?" else "")
     }
     if (type !is PropertyType.CollectionType || type.isMutable) return CodeBlock.of("%L", name)
+    if (type.varargToArrayFunction != null) return CodeBlock.of("%L.%L()", name, type.varargToArrayFunction)
     return CodeBlock.of("%L%L.%L()", name, if (type.isNullable) "?" else "", type.kind.toImmutableFunction)
 }
 
@@ -289,6 +290,9 @@ private const val POPULATE_FROM = "populateFrom"
 
 private fun ProcessedProperty.requiredArgument(): CodeBlock {
     val type = propertyType
+    if (type is PropertyType.CollectionType && type.varargToArrayFunction != null) {
+        return CodeBlock.of("this.%N.toList()", name)
+    }
     if (type !is PropertyType.CollectionType || !type.isMutable) return CodeBlock.of("this.%N", name)
     return CodeBlock.of("this.%N%L.%L()", name, if (type.isNullable) "?" else "", type.kind.toMutableFunction)
 }
@@ -301,7 +305,8 @@ private fun ProcessedProperty.populateStatement(builder: String, source: String)
             CodeBlock.of("%L = %L", target, value)
 
         is PropertyType.CollectionType -> {
-            val source = type.readableSource(value)
+            val source = if (type.varargToArrayFunction != null) CodeBlock.of("%L.toList()", value)
+            else type.readableSource(value)
             if (type.isNullable) CodeBlock.of("%L = %L?.%L()", target, source, type.kind.toMutableFunction)
             else CodeBlock.of(
                 "%L.%L(%L)",
