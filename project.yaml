@@ -2,4 +2,3 @@ modules:
   - annotations
   - integration-tests
   - processor
-  - sample

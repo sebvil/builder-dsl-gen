@@ -5,12 +5,12 @@ product:
 
 apply:
   - //templates/tests.module-template.yaml
+  - //templates/ksp.module-template.yaml
+  - //templates/kotlin.module-template.yaml
 
 settings:
   kotlin:
-    version: 2.5.0
     ksp:
-      version: 2.3.15
       processors:
         - //processor
 

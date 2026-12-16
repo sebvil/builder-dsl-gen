@@ -1,0 +1,5 @@
+settings:
+  kotlin:
+    ksp:
+      ## KeepKSPInSync
+      version: 2.3.15
