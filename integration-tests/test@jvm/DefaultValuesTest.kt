@@ -105,6 +105,24 @@ val DefaultValuesTest by testSuite {
             }
         }
     }
+
+    testSuite("special decimal values are generated properly") {
+        listOf(
+            "builder" to DefaultSpecialDecimalsBuilder().build(),
+            "dsl" to buildDefaultSpecialDecimals {}
+        ).forEach { [testCase, result] ->
+            test("when using $testCase") {
+                result shouldBe DefaultSpecialDecimals(
+                    negativeInfinity = Double.NEGATIVE_INFINITY,
+                    positiveInfinity = Double.POSITIVE_INFINITY,
+                    nan = Double.NaN,
+                    negativeInfinityF = Float.NEGATIVE_INFINITY,
+                    positiveInfinityF = Float.POSITIVE_INFINITY,
+                    nanF = Float.NaN
+                )
+            }
+        }
+    }
 }
 
 @Builder
@@ -161,3 +179,13 @@ data class NullableDefaults(
 
 @Builder
 data class DefaultAnnotationForRequiredProperty(@Required @DefaultInt(42) val requiredInt: Int)
+
+@Builder
+data class DefaultSpecialDecimals(
+    @DefaultDouble(Double.NEGATIVE_INFINITY) val negativeInfinity: Double,
+    @DefaultDouble(Double.POSITIVE_INFINITY) val positiveInfinity: Double,
+    @DefaultDouble(Double.NaN) val nan: Double,
+    @DefaultFloat(Float.NEGATIVE_INFINITY) val negativeInfinityF: Float,
+    @DefaultFloat(Float.POSITIVE_INFINITY) val positiveInfinityF: Float,
+    @DefaultFloat(Float.NaN) val nanF: Float,
+)

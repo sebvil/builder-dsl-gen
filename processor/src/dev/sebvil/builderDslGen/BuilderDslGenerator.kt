@@ -1,5 +1,6 @@
 package dev.sebvil.builderDslGen
 
+import com.google.devtools.ksp.processing.KSPLogger
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
@@ -37,6 +38,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
     private val visibility = if (processedClassData.isInternal) KModifier.INTERNAL else KModifier.PUBLIC
 
+    context(logger: KSPLogger)
     fun generate(): FileSpec {
         return FileSpec.builder(builderClassName).addKotlinDefaultImports().apply {
             addBuilderClass()
@@ -45,6 +47,8 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
             addDslFunction()
         }.build()
     }
+
+    context(logger: KSPLogger)
 
     private fun FileSpec.Builder.addBuilderClass() {
         val classSpec =
@@ -61,6 +65,8 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
         addType(classSpec)
     }
 
+
+    context(logger: KSPLogger)
     private fun TypeSpec.Builder.addProperties() {
         properties.forEach { (name, propertyType, isRequired) ->
             val type = if (isRequired && (propertyType is PropertyType.BuilderType ||
@@ -120,6 +126,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
         ParameterSpec.builder("buildAction", LambdaTypeName.get(receiver = receiver, returnType = UNIT))
             .build()
 
+    context(logger: KSPLogger)
     private fun TypeSpec.Builder.primaryConstructor() {
         val constructor = FunSpec.constructorBuilder().addRequiredParams().build()
         primaryConstructor(constructor)
@@ -195,6 +202,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
         )
     }
 
+    context(logger: KSPLogger)
     private fun FileSpec.Builder.addDslFunction() {
         val body = buildCodeBlock {
             add("return %T(", builderType)
@@ -217,6 +225,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
         addFunction(function)
     }
 
+    context(logger: KSPLogger)
     private fun FunSpec.Builder.addRequiredParams(): FunSpec.Builder {
         return apply {
             properties.filter { it.isRequired }.forEach { (name, propertyType, _) ->
@@ -251,6 +260,7 @@ private val PropertyType.isReassignable: Boolean
 private val PropertyType.requiredParamTypeName: TypeName
     get() = typeName
 
+context(logger: KSPLogger)
 private fun PropertyType.getRequiredParamDefault(): CodeBlock? {
     val hasDefault = when (this) {
         is PropertyType.Primitive<*> -> default != null
@@ -326,6 +336,7 @@ private fun PropertyType.CollectionType.readableSource(value: CodeBlock): CodeBl
     return CodeBlock.of("(%L as %T)", value, readable)
 }
 
+context(logger: KSPLogger)
 fun PropertyType.getDefaultValue(): CodeBlock {
     return when (this) {
         is PropertyType.BuilderType -> {
@@ -357,7 +368,24 @@ fun PropertyType.getDefaultValue(): CodeBlock {
 
         is PropertyType.FloatType -> {
             val default = getDefault()
-            if (default == null) CodeBlock.of("null") else CodeBlock.of("%Lf", default)
+            when {
+                default == null -> CodeBlock.of("null")
+                default.isNaN() -> CodeBlock.of("Float.NaN")
+                default == Float.POSITIVE_INFINITY -> CodeBlock.of("Float.POSITIVE_INFINITY")
+                default == Float.NEGATIVE_INFINITY -> CodeBlock.of("Float.NEGATIVE_INFINITY")
+                else -> CodeBlock.of("%Lf", default)
+            }
+        }
+
+        is PropertyType.DoubleType -> {
+            val default = getDefault()
+            when {
+                default == null -> CodeBlock.of("null")
+                default.isNaN() -> CodeBlock.of("Double.NaN")
+                default == Double.POSITIVE_INFINITY -> CodeBlock.of("Double.POSITIVE_INFINITY")
+                default == Double.NEGATIVE_INFINITY -> CodeBlock.of("Double.NEGATIVE_INFINITY")
+                else -> CodeBlock.of("%L", default)
+            }
         }
 
         is PropertyType.UByteType -> {
