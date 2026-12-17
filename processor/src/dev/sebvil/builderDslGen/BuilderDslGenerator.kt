@@ -1,6 +1,10 @@
 package dev.sebvil.builderDslGen
 
 import com.google.devtools.ksp.processing.KSPLogger
+import com.squareup.kotlinpoet.AnnotationSpec
+import com.squareup.kotlinpoet.ANY
+import com.squareup.kotlinpoet.BOOLEAN
+import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
@@ -24,6 +28,7 @@ import dev.sebvil.builderDslGen.model.ProcessedClassData
 import dev.sebvil.builderDslGen.model.ProcessedProperty
 import dev.sebvil.builderDslGen.model.PropertyType
 import dev.sebvil.builderDslGen.model.getBuilderClassName
+import dev.sebvil.builderDslGen.model.getNestedBuilderClassName
 import dev.sebvil.builderDslGen.model.getDefault
 
 class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
@@ -36,12 +41,25 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
     private val properties = processedClassData.properties
 
+    private val nestedBuilderClassName = getNestedBuilderClassName(builderClassName)
+    private val nestedBuilderType = nestedBuilderClassName.maybeParameterizedBy(typeArguments)
+
+    private val constructorProperties = properties.filter { it.isRequired && !it.isDeferred }
+
+    context(logger: KSPLogger)
+    private fun nestedProperties(): List<ProcessedProperty> = properties.map {
+        if (it.isRequired && !it.isDeferred && (it.propertyType is PropertyType.CollectionType ||
+                    it.propertyType.getRequiredParamDefault() != null)
+        ) it.copy(isRequired = false) else it
+    }
+
     private val visibility = if (processedClassData.isInternal) KModifier.INTERNAL else KModifier.PUBLIC
 
     context(logger: KSPLogger)
     fun generate(): FileSpec {
         return FileSpec.builder(builderClassName).addKotlinDefaultImports().apply {
             addBuilderClass()
+            if (properties.any { it.isRequired }) addNestedBuilderClass()
             if (properties.none { it.isRequired }) addPopulateFromFunction()
             addToBuilderFunction()
             addDslFunction()
@@ -59,8 +77,34 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                 .apply {
                     primaryConstructor()
                     addProperties()
-                    addNestedBuilderFunctions()
-                    addBuildMethod()
+                    addNestedBuilderFunctions(properties, rootPath = true)
+                    addBuildMethod(properties)
+                }.build()
+        addType(classSpec)
+    }
+
+    context(logger: KSPLogger)
+    private fun FileSpec.Builder.addNestedBuilderClass() {
+        val props = nestedProperties()
+        val classSpec =
+            TypeSpec.classBuilder(className = nestedBuilderClassName)
+                .addTypeVariables(typeArguments)
+                .addModifiers(visibility)
+                .addOriginatingKSFile(processedClassData.containingFile!!)
+                .primaryConstructor(
+                    FunSpec.constructorBuilder().addParameter(PATH, STRING).build()
+                )
+                .addProperty(PropertySpec.builder(PATH, STRING, KModifier.PRIVATE).initializer(PATH).build())
+                .apply {
+                    props.forEach { property ->
+                        when {
+                            property.isDeferred -> addDeferredProperty(property, rootPath = false)
+                            property.isRequired -> addCheckedProperty(property)
+                            else -> addBuilderProperty(property)
+                        }
+                    }
+                    addNestedBuilderFunctions(props, rootPath = false)
+                    addBuildMethod(props)
                 }.build()
         addType(classSpec)
     }
@@ -68,40 +112,114 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
 
     context(logger: KSPLogger)
     private fun TypeSpec.Builder.addProperties() {
-        properties.forEach { (name, propertyType, isRequired) ->
-            val type = if (isRequired && (propertyType is PropertyType.BuilderType ||
-                        propertyType is PropertyType.CollectionType && propertyType.isMutable)
-            ) propertyType.typeName
-            else propertyType.builderTypeName
-            addProperty(
-                PropertySpec.builder(name, type)
-                    .mutable(mutable = !isRequired && propertyType.isReassignable).apply {
-                        if (!isRequired && propertyType is PropertyType.BuilderType && propertyType.isNullable) {
-                            mutable(mutable = true)
-                            setter(FunSpec.setterBuilder().addModifiers(KModifier.INTERNAL).build())
-                        }
-                        if (isRequired) {
-                            initializer(propertyType.requiredInitializer(name))
-                            return@apply
-                        }
-                        initializer(codeBlock = propertyType.getDefaultValue())
-                    }
-                    .build()
-            )
+        properties.forEach {
+            if (it.isDeferred) addDeferredProperty(it, rootPath = true) else addBuilderProperty(it)
         }
     }
 
-    private fun TypeSpec.Builder.addNestedBuilderFunctions() {
-        val usedNames = properties.filter { it.propertyType is PropertyType.BuilderType && !it.isRequired }
+    context(logger: KSPLogger)
+    private fun TypeSpec.Builder.addBuilderProperty(property: ProcessedProperty) {
+        val (name, propertyType, isRequired) = property
+        val type = if (isRequired && (propertyType is PropertyType.BuilderType ||
+                    propertyType is PropertyType.CollectionType && propertyType.isMutable)
+        ) propertyType.typeName
+        else propertyType.builderTypeName
+        addProperty(
+            PropertySpec.builder(name, type)
+                .mutable(mutable = !isRequired && propertyType.isReassignable).apply {
+                    if (!isRequired && propertyType is PropertyType.BuilderType && propertyType.isNullable) {
+                        mutable(mutable = true)
+                        setter(FunSpec.setterBuilder().addModifiers(KModifier.INTERNAL).build())
+                    }
+                    if (isRequired) {
+                        initializer(propertyType.requiredInitializer(name))
+                        return@apply
+                    }
+                    initializer(codeBlock = propertyType.getDefaultValue())
+                }
+                .build()
+        )
+    }
+
+    private fun pathOf(name: String, rootPath: Boolean): CodeBlock =
+        if (rootPath) CodeBlock.of("%S", "$className.$name") else CodeBlock.of("%P", "\$$PATH.$name")
+
+    private fun TypeSpec.Builder.addDeferredProperty(property: ProcessedProperty, rootPath: Boolean) {
+        val name = property.name
+        val type = property.propertyType as PropertyType.BuilderType
+        val value = "_${name}Value"
+        val block = "_${name}Block"
+        addProperty(
+            PropertySpec.builder(value, type.typeName.copy(nullable = true), KModifier.PRIVATE)
+                .mutable().initializer("null").build()
+        )
+        addProperty(
+            PropertySpec.builder(block, type.blockBuilderName.copy(nullable = true), KModifier.PRIVATE)
+                .mutable().initializer("null").build()
+        )
+        addProperty(
+            PropertySpec.builder(name, type.typeName).mutable()
+                .getter(
+                    FunSpec.getterBuilder()
+                        .addStatement(
+                            "return %N ?: %N?.build() ?: error(%L + %S)", value, block, pathOf(name, rootPath),
+                            ": required block was never provided",
+                        )
+                        .build()
+                )
+                .setter(
+                    FunSpec.setterBuilder().addParameter("newValue", type.typeName)
+                        .addStatement("%N = newValue", value)
+                        .addStatement("%N = null", block)
+                        .build()
+                )
+                .build()
+        )
+    }
+
+    private fun TypeSpec.Builder.addCheckedProperty(property: ProcessedProperty) {
+        val name = property.name
+        val type = property.propertyType.typeName
+        val value = "_${name}Value"
+        val isSet = "_${name}IsSet"
+        addProperty(PropertySpec.builder(value, ANY.copy(nullable = true), KModifier.PRIVATE).mutable().initializer("null").build())
+        addProperty(PropertySpec.builder(isSet, BOOLEAN, KModifier.PRIVATE).mutable().initializer("false").build())
+        addProperty(
+            PropertySpec.builder(name, type).mutable()
+                .getter(
+                    FunSpec.getterBuilder()
+                        .addAnnotation(AnnotationSpec.builder(Suppress::class).addMember("%S", "UNCHECKED_CAST").build())
+                        .addStatement("if (!%N) error(%L + %S)", isSet, pathOf(name, rootPath = false), " is required")
+                        .addStatement("return %N as %T", value, type)
+                        .build()
+                )
+                .setter(
+                    FunSpec.setterBuilder().addParameter("newValue", type)
+                        .addStatement("%N = newValue", value)
+                        .addStatement("%N = true", isSet)
+                        .build()
+                )
+                .build()
+        )
+    }
+
+    private fun TypeSpec.Builder.addNestedBuilderFunctions(properties: List<ProcessedProperty>, rootPath: Boolean) {
+        val usedNames = properties.filter { it.propertyType is PropertyType.BuilderType && (!it.isRequired || it.isDeferred) }
             .map { it.name }.toMutableSet()
-        properties.forEach { (name, propertyType, isRequired) ->
+        properties.forEach { property ->
+            val (name, propertyType, isRequired) = property
             if (propertyType is PropertyType.CollectionType && propertyType.elementBuilder != null &&
                 !(isRequired && propertyType.isNullable)
             ) {
                 val functionName = singularName(name)
                 if (usedNames.add(functionName)) addElementFunction(name, functionName, propertyType)
             }
-            if (isRequired || propertyType !is PropertyType.BuilderType) return@forEach
+            if (propertyType !is PropertyType.BuilderType) return@forEach
+            if (property.isDeferred) {
+                addDeferredBlockFunction(name, propertyType, rootPath)
+                return@forEach
+            }
+            if (isRequired) return@forEach
             val mandatory = propertyType.mandatoryParameters
             val body = if (mandatory.isNotEmpty()) {
                 CodeBlock.of(
@@ -128,6 +246,25 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                     .build()
             )
         }
+    }
+
+    private fun TypeSpec.Builder.addDeferredBlockFunction(
+        name: String,
+        type: PropertyType.BuilderType,
+        rootPath: Boolean,
+    ) {
+        val value = "_${name}Value"
+        val block = "_${name}Block"
+        val newBlock = if (type.hasRequiredProperties) CodeBlock.of("%T(%L)", type.blockBuilderName, pathOf(name, rootPath))
+        else CodeBlock.of("%T()", type.blockBuilderName)
+        addFunction(
+            FunSpec.builder(name)
+                .addParameter(buildActionParameter(type.blockBuilderName))
+                .addStatement("val builder = %N ?: %L.also { %N = it }", block, newBlock, block)
+                .addStatement("%N = null", value)
+                .addStatement("builder.apply(buildAction)")
+                .build()
+        )
     }
 
     /** Adds `member { ... }` for a `members` collection: builds an element and appends it. */
@@ -190,7 +327,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     }
 
     private fun FileSpec.Builder.addToBuilderFunction() {
-        val required = properties.filter { it.isRequired }
+        val required = constructorProperties
         val body = buildCodeBlock {
             add("return %T(", builderType)
             if (required.isNotEmpty()) {
@@ -203,7 +340,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
             if (required.size < properties.size) {
                 add(".also {\n")
                 indent()
-                if (required.isEmpty()) add("it.%L(this)\n", POPULATE_FROM)
+                if (properties.none { it.isRequired }) add("it.%L(this)\n", POPULATE_FROM)
                 else add(populateStatements(builder = "it", source = "this"))
                 unindent()
                 add("}")
@@ -222,12 +359,12 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     }
 
     private fun populateStatements(builder: String, source: String): CodeBlock = buildCodeBlock {
-        properties.filterNot { it.isRequired }.forEach {
+        properties.filterNot { it.isRequired && !it.isDeferred }.forEach {
             add("%L\n", it.populateStatement(builder, source))
         }
     }
 
-    private fun TypeSpec.Builder.addBuildMethod() {
+    private fun TypeSpec.Builder.addBuildMethod(properties: List<ProcessedProperty>) {
         addFunction(
             FunSpec.builder("build")
                 .returns(processedClassData.className.maybeParameterizedBy(typeArguments))
@@ -251,10 +388,10 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     private fun FileSpec.Builder.addDslFunction() {
         val body = buildCodeBlock {
             add("return %T(", builderType)
-            if (properties.any { it.isRequired }) {
+            if (constructorProperties.isNotEmpty()) {
                 add("\n")
                 indent()
-                properties.filter { it.isRequired }.forEach {
+                constructorProperties.forEach {
                     addStatement("%L = %L,", it.name, it.name)
                 }
                 unindent()
@@ -273,7 +410,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     context(logger: KSPLogger)
     private fun FunSpec.Builder.addRequiredParams(): FunSpec.Builder {
         return apply {
-            properties.filter { it.isRequired }.forEach { (name, propertyType, _) ->
+            constructorProperties.forEach { (name, propertyType, _) ->
                 addParameter(
                     ParameterSpec.builder(name = name, type = propertyType.requiredParamTypeName).apply {
                         propertyType.getRequiredParamDefault()?.let { defaultValue(it) }
@@ -332,6 +469,7 @@ private fun ProcessedProperty.buildExpression(): CodeBlock {
 
 private const val TO_BUILDER = "toBuilder"
 private const val POPULATE_FROM = "populateFrom"
+private const val PATH = "_path"
 
 private fun ProcessedProperty.requiredArgument(): CodeBlock {
     val type = propertyType
@@ -345,6 +483,7 @@ private fun ProcessedProperty.requiredArgument(): CodeBlock {
 private fun ProcessedProperty.populateStatement(builder: String, source: String): CodeBlock {
     val target = CodeBlock.of("%L.%N", builder, name)
     val value = CodeBlock.of("%L.%N", source, name)
+    if (isDeferred) return CodeBlock.of("%L = %L", target, value)
     return when (val type = propertyType) {
         is PropertyType.Primitive<*>, is PropertyType.EnumType, is PropertyType.ClassType ->
             CodeBlock.of("%L = %L", target, value)

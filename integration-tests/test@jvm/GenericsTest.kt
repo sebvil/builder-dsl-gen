@@ -55,7 +55,7 @@ val GenericsTest by testSuite {
         }
 
         test("nested generic with required values") {
-            buildNestedGeneric(foo = SingleValueGeneric(1)) {} shouldBe NestedGeneric(SingleValueGeneric(1))
+            buildNestedGeneric<Int> { foo = SingleValueGeneric(1) } shouldBe NestedGeneric(SingleValueGeneric(1))
         }
     }
 

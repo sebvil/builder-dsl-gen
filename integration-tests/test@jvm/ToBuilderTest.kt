@@ -221,7 +221,7 @@ val ToBuilderTest by testSuite {
             val child = HasRequiredLeaf(RequiredPropertyLeaf(id = 9))
             Grandparent(child).toBuilder().build() shouldBe Grandparent(child)
             NullableParent(child).toBuilder().build() shouldBe NullableParent(child)
-            val nullable = NullableUnannotatedLeaf(UnannotatedLeaf(1, listOf("a")))
+            val nullable = NullableUnannotatedLeaf(UnannotatedLeaf(1, "a"))
             nullable.toBuilder().build() shouldBe nullable
         }
 

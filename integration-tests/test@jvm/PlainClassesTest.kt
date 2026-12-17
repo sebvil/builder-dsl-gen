@@ -31,7 +31,7 @@ val PlainClassesTest by testSuite {
         }
 
         test("makes a class containing it mandatory too") {
-            buildHasPlainHolder(holder = PlainHolder(Plain(3), null, id, "")) { count = 4 }.count shouldBe 4
+            buildHasPlainHolder { holder = PlainHolder(Plain(3), null, id, ""); count = 4 }.count shouldBe 4
         }
     }
 

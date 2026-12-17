@@ -218,20 +218,12 @@ sealed interface PropertyType {
         override val typeName: TypeName,
         val kind: CollectionKind,
         val isMutable: Boolean,
-        /**
-         * For a `vararg` constructor parameter, the name of the stdlib function that converts the builder's list into
-         * the array the constructor takes (`toTypedArray`, `toIntArray`, ...); null for other collections.
-         */
         val varargToArrayFunction: String? = null,
         val elementBuilder: BuilderType? = null,
     ) : PropertyType {
         private val typeArguments: List<TypeName>
             get() = (typeName as ParameterizedTypeName).typeArguments
 
-        /**
-         * Type of the builder property: always a mutable collection, without projections (`MutableList<out T>`
-         * is held as `MutableList<T>`) so that it can be added to.
-         */
         val builderTypeName: TypeName
             get() {
                 val arguments = typeArguments.map { it.withoutProjection() }
@@ -271,6 +263,12 @@ sealed interface PropertyType {
         /** Type of the builder property: the nested class's builder. */
         val builderTypeName: TypeName
             get() = parameterizedBuilderName.copy(nullable = isNullable)
+
+        val blockBuilderName: TypeName
+            get() {
+                val name = if (hasRequiredProperties) getNestedBuilderClassName(builderClassName) else builderClassName
+                return if (builderTypeArguments.isEmpty()) name else name.parameterizedBy(builderTypeArguments)
+            }
     }
 }
 
@@ -399,6 +397,9 @@ private fun KSClassDeclaration.enumEntryNames(): List<String> =
         .map { it.simpleName.asString() }
         .toList()
 
+fun getNestedBuilderClassName(builderClassName: ClassName): ClassName =
+    ClassName(builderClassName.packageName, builderClassName.simpleName.removeSuffix("Builder") + "NestedBuilder")
+
 /** Name of the builder generated for [className]. */
 fun getBuilderClassName(className: ClassName): ClassName =
     ClassName(className.packageName, "${className.simpleName}Builder")
@@ -462,7 +463,8 @@ private fun KSClassDeclaration.hasRequiredProperties(visited: Set<KSClassDeclara
 
 @OptIn(KspExperimental::class)
 private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Boolean {
-    if (isMandatoryEnum() || isMandatoryClass(visited = setOf(owner)) || isMandatoryPlainClass()) return true
+    if (isDeferredBuilder(owner)) return false
+    if (isMandatoryEnum() || isMandatoryPlainClass()) return true
     if (!isAnnotationPresent(BuilderRequired::class)) return false
     if (hasDefaultValueAnnotation()) return false
     val type = type.resolve()
@@ -473,6 +475,15 @@ private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Bo
             type.builderClassOrNull() != null ||
             type.declaration is KSClassDeclaration ||
             type.declaration is KSTypeParameter
+}
+
+@OptIn(KspExperimental::class)
+private fun KSValueParameter.isDeferredBuilder(owner: KSClassDeclaration): Boolean {
+    val type = type.resolve()
+    if (type.isMarkedNullable) return false
+    val declaration = type.builderClassOrNull() ?: return false
+    return isAnnotationPresent(BuilderRequired::class) ||
+            (declaration != owner && declaration.hasRequiredProperties(setOf(owner)))
 }
 
 private fun KSValueParameter.hasDefaultValueAnnotation(): Boolean =

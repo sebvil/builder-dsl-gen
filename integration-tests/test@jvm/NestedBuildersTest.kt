@@ -3,6 +3,7 @@ import dev.sebvil.builderDslGen.Builder
 import dev.sebvil.builderDslGen.DefaultInt
 import dev.sebvil.builderDslGen.DefaultString
 import dev.sebvil.builderDslGen.BuilderRequired
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 
 val NestedBuildersTest by testSuite {
@@ -61,34 +62,94 @@ val NestedBuildersTest by testSuite {
     }
 
     testSuite("required nested class") {
-        test("constructor takes the class itself") {
+        test("is not a builder constructor or dsl parameter") {
+            RequiredNestedBuilder().apply { leaf { name = "x" } }.build() shouldBe RequiredNested(Leaf("x", 0))
+            buildRequiredNested { leaf { count = 2 } } shouldBe RequiredNested(Leaf("leaf", 2))
+        }
+
+        test("can be assigned") {
             val leaf = Leaf("given", 5)
-            val builder = RequiredNestedBuilder(leaf = leaf)
+            val builder = RequiredNestedBuilder().apply { this.leaf = leaf }
             val held: Leaf = builder.leaf
             (held === leaf) shouldBe true
             builder.build() shouldBe RequiredNested(leaf)
+            buildRequiredNested { this.leaf = leaf } shouldBe RequiredNested(leaf)
         }
 
-        test("dsl takes the class itself") {
-            buildRequiredNested(leaf = Leaf("given", 5)) { } shouldBe RequiredNested(Leaf("given", 5))
+        test("an empty block counts as provided") {
+            buildRequiredNested { leaf { } } shouldBe RequiredNested(Leaf("leaf", 0))
         }
 
+        test("repeated blocks configure the same builder") {
+            buildRequiredNested {
+                leaf { name = "dsl" }
+                leaf { count = 2 }
+            } shouldBe RequiredNested(Leaf("dsl", 2))
+        }
+
+        test("a block replaces an assigned value and the other way around") {
+            buildRequiredNested {
+                leaf = Leaf("assigned", 1)
+                leaf { count = 3 }
+            } shouldBe RequiredNested(Leaf("leaf", 3))
+            buildRequiredNested {
+                leaf { count = 3 }
+                leaf = Leaf("assigned", 1)
+            } shouldBe RequiredNested(Leaf("assigned", 1))
+        }
+
+        test("fails naming the property when never provided") {
+            shouldThrow<IllegalStateException> { buildRequiredNested { } }
+                .message shouldBe "RequiredNested.leaf: required block was never provided"
+            shouldThrow<IllegalStateException> { RequiredNestedBuilder().build() }
+                .message shouldBe "RequiredNested.leaf: required block was never provided"
+        }
     }
 
     testSuite("nested class with its own required property") {
         val leaf = RequiredPropertyLeaf(id = 9)
 
-        test("is taken by the parent constructor and dsl without being annotated") {
-            val builder = HasRequiredLeafBuilder(leaf = leaf)
+        test("is provided with a block without being annotated") {
+            buildHasRequiredLeaf { leaf { id = 9 } } shouldBe HasRequiredLeaf(leaf)
+        }
+
+        test("can be assigned") {
+            val builder = HasRequiredLeafBuilder().apply { this.leaf = leaf }
             val held: RequiredPropertyLeaf = builder.leaf
             held shouldBe leaf
             builder.build() shouldBe HasRequiredLeaf(leaf)
-            buildHasRequiredLeaf(leaf = leaf) { } shouldBe HasRequiredLeaf(leaf)
+            buildHasRequiredLeaf { this.leaf = leaf } shouldBe HasRequiredLeaf(leaf)
+        }
+
+        test("required properties with a default are provided by it") {
+            buildHasRequiredLeaf { leaf { } } shouldBe HasRequiredLeaf(RequiredPropertyLeaf(id = 0))
+        }
+
+        test("fails naming the property when never provided") {
+            shouldThrow<IllegalStateException> { buildHasRequiredLeaf { } }
+                .message shouldBe "HasRequiredLeaf.leaf: required block was never provided"
+        }
+
+        test("fails naming the full path of a missing required property in the block") {
+            shouldThrow<IllegalStateException> { buildHasUnannotatedLeaf { leaf { name = "a" } } }
+                .message shouldBe "HasUnannotatedLeaf.leaf.id is required"
+            shouldThrow<IllegalStateException> { buildHasUnannotatedLeaf { leaf { id = 1 } } }
+                .message shouldBe "HasUnannotatedLeaf.leaf.name is required"
+            buildHasUnannotatedLeaf { leaf { id = 1; name = "a" } } shouldBe
+                    HasUnannotatedLeaf(UnannotatedLeaf(1, "a"))
+        }
+
+        test("failure paths include every level") {
+            shouldThrow<IllegalStateException> { buildGrandparent { child { } } }
+                .message shouldBe "Grandparent.child.leaf: required block was never provided"
+            shouldThrow<IllegalStateException> { buildGrandparent { } }
+                .message shouldBe "Grandparent.child: required block was never provided"
+            buildGrandparent { child { leaf { id = 4 } } } shouldBe Grandparent(HasRequiredLeaf(RequiredPropertyLeaf(4)))
         }
 
         test("applies transitively") {
             val child = HasRequiredLeaf(leaf)
-            buildGrandparent(child = child) { } shouldBe Grandparent(child)
+            buildGrandparent { this.child = child } shouldBe Grandparent(child)
         }
 
         test("stays optional when nullable in the parent") {
@@ -98,14 +159,16 @@ val NestedBuildersTest by testSuite {
 
         test("dsl function takes required properties that have no default annotation") {
             buildNullableUnannotatedLeaf {
-                leaf(id = 9, tags = listOf("a")) { }
-            } shouldBe NullableUnannotatedLeaf(UnannotatedLeaf(9, listOf("a")))
+                leaf(id = 9, name = "a") { }
+            } shouldBe NullableUnannotatedLeaf(UnannotatedLeaf(9, "a"))
         }
 
-        test("dsl function takes the parameters the nested builder can't default") {
+        test("a nullable parent's dsl function no longer takes the required nested class") {
             buildNullableParent {
-                child(leaf = leaf) { }
-            } shouldBe NullableParent(HasRequiredLeaf(leaf))
+                child { leaf { id = 1 } }
+            } shouldBe NullableParent(HasRequiredLeaf(RequiredPropertyLeaf(1)))
+            shouldThrow<IllegalStateException> { buildNullableParent { child { } } }
+                .message shouldBe "HasRequiredLeaf.leaf: required block was never provided"
         }
     }
 
@@ -181,10 +244,13 @@ data class NullableRequiredLeaf(val leaf: RequiredPropertyLeaf?)
 data class NullableParent(val child: HasRequiredLeaf?)
 
 @Builder
-data class UnannotatedLeaf(@BuilderRequired val id: Int, @BuilderRequired val tags: List<String>)
+data class UnannotatedLeaf(@BuilderRequired val id: Int, @BuilderRequired val name: String)
 
 @Builder
 data class NullableUnannotatedLeaf(val leaf: UnannotatedLeaf?)
+
+@Builder
+data class HasUnannotatedLeaf(val leaf: UnannotatedLeaf)
 
 @Builder
 data class Root(val branch: OptionalNested)

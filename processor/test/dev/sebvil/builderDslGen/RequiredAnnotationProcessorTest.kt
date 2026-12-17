@@ -28,7 +28,55 @@ val RequiredAnnotationProcessorTest by testSuite {
             )
         }
     }
+
+    test("required nested builder classes are not builder constructor parameters") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(NESTED_DEFINITION, nestedMain("val person = PersonBuilder(address = Address(\"x\"))"))
+        }.compile()
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+    }
+
+    test("required nested builder classes are not dsl function parameters") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(NESTED_DEFINITION, nestedMain("val person = buildPerson(address = Address(\"x\")) { }"))
+        }.compile()
+        result.exitCode shouldBe ExitCode.COMPILATION_ERROR
+    }
+
+    test("required nested builder classes are provided with a block or an assignment") {
+        val result = kotlinCompilation().apply {
+            sources = listOf(
+                NESTED_DEFINITION,
+                nestedMain(
+                    """
+                    val a = buildPerson { address { street = "x" } }
+                    val b = buildPerson { address = Address("x") }
+                    """.trimIndent()
+                ),
+            )
+        }.compile()
+        result.exitCode shouldBe ExitCode.OK
+    }
 }
+
+private val NESTED_DEFINITION = SourceFile.kotlin(
+    name = "Person.kt",
+    contents = """
+import dev.sebvil.builderDslGen.Builder
+import dev.sebvil.builderDslGen.BuilderRequired
+
+@Builder
+data class Address(@BuilderRequired val street: String)
+
+@Builder
+data class Person(val address: Address)
+    """.trimIndent()
+)
+
+private fun nestedMain(body: String) = SourceFile.kotlin(
+    name = "nestedMain.kt",
+    contents = "fun main() {\n" + body.prependIndent("    ") + "\n}\n",
+)
 
 private val DATA_CLASS_DEFINITION = SourceFile.kotlin(
     name = "MyClass.kt",

@@ -53,7 +53,7 @@ val EnumsTest by testSuite {
         }
 
         test("makes a class containing it mandatory too") {
-            buildHasMandatoryEnum(child = MandatoryEnum(Color.RED, 2)) { }.child shouldBe
+            buildHasMandatoryEnum { child = MandatoryEnum(Color.RED, 2) }.child shouldBe
                     MandatoryEnum(Color.RED, 2)
         }
 
