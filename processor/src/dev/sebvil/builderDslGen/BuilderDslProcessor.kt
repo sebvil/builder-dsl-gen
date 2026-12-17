@@ -33,16 +33,41 @@ import dev.sebvil.builderDslGen.model.PropertyType
 import dev.sebvil.builderDslGen.model.fromKSValueParameter
 import dev.sebvil.builderDslGen.validation.ProcessorError
 import dev.sebvil.builderDslGen.validation.validateAndGetConstructor
+import dev.sebvil.builderDslGen.validation.DEFAULT_INTERFACE_OPTION
+import dev.sebvil.builderDslGen.validation.builderInterfaceProblem
+import dev.sebvil.builderDslGen.validation.validateBuilderInterface
 import dev.sebvil.builderDslGen.validation.validateClassType
 import dev.sebvil.builderDslGen.validation.validateClassVisibility
 
-class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogger) : SymbolProcessor {
+class BuilderDslProcessor(
+    val codeGenerator: CodeGenerator,
+    val logger: KSPLogger,
+    val options: Map<String, String> = emptyMap(),
+) : SymbolProcessor {
+    private var globalDefaultInterface: KSClassDeclaration? = null
+
     override val apiFeatures: ApiFeatures = buildApiFeatures {
         enableBackingFields = true
         enableContextParameters = true
     }
 
+    private fun resolveGlobalDefaultInterface(resolver: Resolver): KSClassDeclaration? {
+        val name = options[DEFAULT_INTERFACE_OPTION]?.takeIf { it.isNotBlank() } ?: return null
+        val declaration = resolver.getClassDeclarationByName(resolver.getKSNameFromString(name))
+        if (declaration == null) {
+            logger.error("KSP option $DEFAULT_INTERFACE_OPTION: interface $name could not be found.")
+            return null
+        }
+        val problem = builderInterfaceProblem(declaration)
+        if (problem != null) {
+            logger.error("KSP option $DEFAULT_INTERFACE_OPTION must be a non-sealed, non-generic interface without abstract members, but $problem.")
+            return null
+        }
+        return declaration
+    }
+
     override fun process(resolver: Resolver): List<KSAnnotated> {
+        globalDefaultInterface = resolveGlobalDefaultInterface(resolver)
         val [valid, invalid] = resolver
             .getSymbolsWithAnnotation(Builder::class.java.canonicalName!!)
             .partition {
@@ -81,10 +106,12 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
             data: Unit
         ): Either<List<ProcessorError>, ProcessedClassData> {
             return either {
+                var builderInterface: KSClassDeclaration? = null
                 val primaryConstructor = accumulate {
                     context(classDeclaration) {
                         validateClassVisibility()
                         validateClassType()
+                        builderInterface = validateBuilderInterface(globalDefaultInterface)
                         validateAndGetConstructor()
                     }
                 }
@@ -102,6 +129,7 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
                                 containingFile = classDeclaration.containingFile,
                                 isInternal = classDeclaration.isEffectivelyInternal() || primaryConstructor.isInternal(),
                                 properties = properties,
+                                builderInterface = builderInterface?.toClassName(),
                             )
                         }.bind()
                 }

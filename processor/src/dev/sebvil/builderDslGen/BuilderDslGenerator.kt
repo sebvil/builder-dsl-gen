@@ -75,6 +75,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                 .addModifiers(visibility)
                 .addOriginatingKSFile(processedClassData.containingFile!!)
                 .apply {
+                    processedClassData.builderInterface?.let { addSuperinterface(it) }
                     primaryConstructor()
                     addProperties()
                     addNestedBuilderFunctions(properties, rootPath = true)
@@ -94,6 +95,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                 .primaryConstructor(
                     FunSpec.constructorBuilder().addParameter(PATH, STRING).build()
                 )
+                .apply { processedClassData.builderInterface?.let { addSuperinterface(it) } }
                 .addProperty(PropertySpec.builder(PATH, STRING, KModifier.PRIVATE).initializer(PATH).build())
                 .apply {
                     props.forEach { property ->
@@ -321,6 +323,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                     .addTypeVariables(typeArguments)
                     .addModifiers(visibility)
                     .addOriginatingKSFile(processedClassData.containingFile!!)
+                    .apply { processedClassData.builderInterface?.let { addSuperinterface(it) } }
                     .primaryConstructor(FunSpec.constructorBuilder().addParameter("entries", mapType).build())
                     .addProperty(PropertySpec.builder("entries", mapType, KModifier.PRIVATE).initializer("entries").build())
                     .addFunction(function.build())
