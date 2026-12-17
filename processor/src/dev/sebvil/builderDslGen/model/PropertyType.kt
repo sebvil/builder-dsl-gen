@@ -19,11 +19,14 @@ import com.google.devtools.ksp.symbol.KSTypeParameter
 import com.google.devtools.ksp.symbol.KSValueParameter
 import com.google.devtools.ksp.symbol.Variance
 import dev.sebvil.builderDslGen.validation.isBuilderAnnotated
+import dev.sebvil.builderDslGen.validation.metaDefaultAnnotation
+import dev.sebvil.builderDslGen.validation.metaDefaultDeclaration
 import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.BYTE
 import com.squareup.kotlinpoet.CHAR
 import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.DOUBLE
 import com.squareup.kotlinpoet.FLOAT
 import com.squareup.kotlinpoet.INT
@@ -209,6 +212,19 @@ sealed interface PropertyType {
         val isMandatory: Boolean
             get() = !isNullable
     }
+
+    /**
+     * A property whose default comes from a custom default annotation: the annotation's value is passed to the
+     * [converterClassName] converter, which is an object if [converterIsObject] and is otherwise constructed with no
+     * arguments. [argument] is the annotation's value as code.
+     */
+    data class CustomDefaultType(
+        override val isNullable: Boolean,
+        override val typeName: TypeName,
+        val converterClassName: ClassName,
+        val converterIsObject: Boolean,
+        val argument: CodeBlock,
+    ) : PropertyType
 
     /**
      * A Kotlin standard library collection ([kind]). [typeName] is the type as declared on the constructor
@@ -498,7 +514,10 @@ private fun KSValueParameter.isDeferredBuilder(owner: KSClassDeclaration): Boole
 }
 
 private fun KSValueParameter.hasDefaultValueAnnotation(): Boolean =
-    annotations.any { it.qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES }
+    annotations.any { it.isDefaultValueAnnotation() }
+
+private fun KSAnnotation.isDefaultValueAnnotation(): Boolean =
+    qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES || metaDefaultDeclaration() != null
 
 private fun KSValueParameter.isMandatoryEnum(): Boolean {
     val type = type.resolve()
@@ -507,7 +526,7 @@ private fun KSValueParameter.isMandatoryEnum(): Boolean {
 
 private fun KSValueParameter.isMandatoryPlainClass(): Boolean {
     val type = type.resolve()
-    if (type.isMarkedNullable) return false
+    if (type.isMarkedNullable || hasDefaultValueAnnotation()) return false
     val typeName = type.toTypeName()
     if (type.declaration is KSTypeParameter) return true
     return type.declaration is KSClassDeclaration &&
@@ -637,7 +656,7 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
     val typeName = type.toTypeName()
 
     val defaultAnnotations = valueParameter.annotations
-        .filter { it.qualifiedName() in DEFAULT_VALUE_ANNOTATION_NAMES }
+        .filter { it.isDefaultValueAnnotation() }
         .toList()
 
     ensure(defaultAnnotations.size <= 1) {
@@ -655,6 +674,15 @@ companion fun PropertyType.fromKSValueParameter(valueParameter: KSValueParameter
             )
         }
         return varargTypeOrNull(valueParameter, typeName)
+    }
+    if (defaultAnnotation != null && defaultAnnotation.metaDefaultDeclaration() != null) {
+        ensure(collectionTypeOrNull(typeName) == null && builderTypeOrNull(type, typeName) == null) {
+            ProcessorError(
+                message = "Property $propertyName of type $typeName does not support default value annotations.",
+                symbol = valueParameter
+            )
+        }
+        return customDefaultType(valueParameter, type, typeName, defaultAnnotation)
     }
     val enumClass = type.enumClassOrNull()
     if (enumClass != null) return enumType(valueParameter, enumClass, typeName, defaultAnnotation)

@@ -5,6 +5,7 @@ import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import dev.sebvil.builderDslGen.Builder
 import dev.sebvil.builderDslGen.MetaBuilder
+import dev.sebvil.builderDslGen.MetaDefault
 
 private val NOTHING_TYPE_NAMES = setOf("kotlin.Nothing", "java.lang.Void")
 
@@ -30,3 +31,9 @@ fun KSAnnotation.implementsDeclaration(): KSClassDeclaration? {
         ?.declaration as? KSClassDeclaration
     return declaration?.takeIf { it.qualifiedName?.asString() !in NOTHING_TYPE_NAMES }
 }
+
+fun KSClassDeclaration.metaDefaultAnnotation(): KSAnnotation? =
+    annotations.firstOrNull { it.qualifiedAnnotationName() == MetaDefault::class.qualifiedName }
+
+fun KSAnnotation.metaDefaultDeclaration(): KSClassDeclaration? =
+    (annotationType.resolve().declaration as? KSClassDeclaration)?.takeIf { it.metaDefaultAnnotation() != null }

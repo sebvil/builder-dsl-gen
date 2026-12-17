@@ -492,6 +492,7 @@ private val PropertyType.builderTypeName: TypeName
         is PropertyType.BuilderType -> builderTypeName
         is PropertyType.EnumType -> typeName
         is PropertyType.ClassType -> typeName
+        is PropertyType.CustomDefaultType -> typeName
         is PropertyType.Primitive<*> -> typeName
     }
 
@@ -501,6 +502,7 @@ private val PropertyType.isReassignable: Boolean
         is PropertyType.BuilderType -> false
         is PropertyType.EnumType -> true
         is PropertyType.ClassType -> true
+        is PropertyType.CustomDefaultType -> true
         is PropertyType.Primitive<*> -> true
     }
 
@@ -512,7 +514,8 @@ private fun PropertyType.getRequiredParamDefault(): CodeBlock? {
     val hasDefault = when (this) {
         is PropertyType.Primitive<*> -> default != null
         is PropertyType.EnumType -> default != null
-        is PropertyType.CollectionType, is PropertyType.BuilderType, is PropertyType.ClassType -> false
+        is PropertyType.CollectionType, is PropertyType.BuilderType, is PropertyType.ClassType,
+        is PropertyType.CustomDefaultType -> false
     }
     return if (hasDefault) getDefaultValue() else null
 }
@@ -550,8 +553,8 @@ private fun ProcessedProperty.populateStatement(builder: String, source: String)
     val value = CodeBlock.of("%L.%N", source, name)
     if (isDeferred) return CodeBlock.of("%L = %L", target, value)
     return when (val type = propertyType) {
-        is PropertyType.Primitive<*>, is PropertyType.EnumType, is PropertyType.ClassType ->
-            CodeBlock.of("%L = %L", target, value)
+        is PropertyType.Primitive<*>, is PropertyType.EnumType, is PropertyType.ClassType,
+        is PropertyType.CustomDefaultType -> CodeBlock.of("%L = %L", target, value)
 
         is PropertyType.CollectionType -> {
             val source = if (type.varargToArrayFunction != null) CodeBlock.of("%L.toList()", value)
@@ -600,6 +603,11 @@ fun PropertyType.getDefaultValue(): CodeBlock {
         is PropertyType.CollectionType -> {
             if (isNullable) CodeBlock.of("null")
             else CodeBlock.of("%M()", MemberName("kotlin.collections", kind.newMutableFunction))
+        }
+
+        is PropertyType.CustomDefaultType -> {
+            if (converterIsObject) CodeBlock.of("%T.convert(%L)", converterClassName, argument)
+            else CodeBlock.of("%T().convert(%L)", converterClassName, argument)
         }
 
         // A non-null class without a builder is always required, so this is only reached for nullable ones.
