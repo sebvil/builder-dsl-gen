@@ -19,6 +19,7 @@ import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
+import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.KSValueParameter
 import com.google.devtools.ksp.validate
@@ -32,6 +33,8 @@ import dev.sebvil.builderDslGen.model.ProcessedProperty
 import dev.sebvil.builderDslGen.model.PropertyType
 import dev.sebvil.builderDslGen.model.fromKSValueParameter
 import dev.sebvil.builderDslGen.validation.ProcessorError
+import dev.sebvil.builderDslGen.validation.builderAnnotation
+import dev.sebvil.builderDslGen.validation.metaBuilderUsages
 import dev.sebvil.builderDslGen.validation.validateAndGetConstructor
 import dev.sebvil.builderDslGen.validation.DEFAULT_INTERFACE_OPTION
 import dev.sebvil.builderDslGen.validation.builderInterfaceProblem
@@ -45,6 +48,14 @@ class BuilderDslProcessor(
     val options: Map<String, String> = emptyMap(),
 ) : SymbolProcessor {
     private var globalDefaultInterface: KSClassDeclaration? = null
+    private var deferredMetaCandidates: List<KSClassDeclaration> = emptyList()
+
+    private fun findMetaAnnotationMisuse(resolver: Resolver): List<KSAnnotated> =
+        resolver.getSymbolsWithAnnotation(MetaBuilder::class.java.canonicalName!!)
+            .filterIsInstance<KSClassDeclaration>()
+            .flatMap { meta -> resolver.getSymbolsWithAnnotation(meta.qualifiedName!!.asString()) }
+            .filter { it !is KSClassDeclaration }
+            .toList()
 
     override val apiFeatures: ApiFeatures = buildApiFeatures {
         enableBackingFields = true
@@ -68,13 +79,19 @@ class BuilderDslProcessor(
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
         globalDefaultInterface = resolveGlobalDefaultInterface(resolver)
-        val [valid, invalid] = resolver
-            .getSymbolsWithAnnotation(Builder::class.java.canonicalName!!)
-            .partition {
-                it.validate(apiFeatures = apiFeatures)
-            }
+        val metaMisuse = findMetaAnnotationMisuse(resolver)
+        metaMisuse.forEach { logger.error("Annotations marked with @MetaBuilder can only be applied to classes.", it) }
+        val candidates = buildList {
+            addAll(resolver.getSymbolsWithAnnotation(Builder::class.java.canonicalName!!).toList())
+            addAll(resolver.getNewFiles().flatMap { it.allClasses() }.filter { it.metaBuilderUsages().isNotEmpty() })
+            addAll(this@BuilderDslProcessor.deferredMetaCandidates)
+        }.filterIsInstance<KSClassDeclaration>()
+            .distinctBy { it.qualifiedName?.asString() ?: it.toString() }
+        val [valid, invalid] = candidates.partition {
+            it.validate(apiFeatures = apiFeatures)
+        }
+        deferredMetaCandidates = invalid.filter { it.builderAnnotation() == null }
         valid
-            .filterIsInstance<KSClassDeclaration>()
             .forEach {
                 it.accept(DataClassVisitor(), Unit).let { res ->
                     res.fold(
@@ -178,6 +195,14 @@ class BuilderDslProcessor(
             }
         }
     }
+}
+
+private fun KSFile.allClasses(): Sequence<KSClassDeclaration> {
+    fun KSDeclaration.expand(): Sequence<KSClassDeclaration> = when (this) {
+        is KSClassDeclaration -> sequenceOf(this) + declarations.flatMap { it.expand() }
+        else -> emptySequence()
+    }
+    return declarations.flatMap { it.expand() }
 }
 
 private fun KSClassDeclaration.isEffectivelyInternal(): Boolean {

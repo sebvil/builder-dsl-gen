@@ -6,13 +6,9 @@ import arrow.core.raise.context.ensureOrAccumulate
 import com.google.devtools.ksp.isAbstract
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSClassDeclaration
-import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.Modifier
-import dev.sebvil.builderDslGen.Builder
 
 const val DEFAULT_INTERFACE_OPTION = "builderDslGen.defaultInterface"
-
-private val NOTHING_NAMES = setOf("kotlin.Nothing", "java.lang.Void")
 
 private val ANY_FUNCTIONS = setOf("equals", "hashCode", "toString")
 
@@ -36,12 +32,22 @@ fun builderInterfaceProblem(declaration: KSClassDeclaration): String? {
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 context(classDeclaration: KSClassDeclaration, _: RaiseAccumulate<ProcessorError>)
 fun validateBuilderInterface(globalDefault: KSClassDeclaration?): KSClassDeclaration? {
-    val annotation = classDeclaration.annotations.firstOrNull {
-        it.annotationType.resolve().declaration.qualifiedName?.asString() == Builder::class.qualifiedName
+    val ownDeclared = classDeclaration.builderAnnotation()?.implementsDeclaration()
+    val metaDeclared = classDeclaration.metaBuilderUsages().mapNotNull { usage ->
+        (usage.annotationType.resolve().declaration as KSClassDeclaration)
+            .metaBuilderAnnotation()?.implementsDeclaration()
+    }.distinctBy { it.qualifiedName?.asString() }
+    ensureOrAccumulate(ownDeclared != null || metaDeclared.size <= 1) {
+        ProcessorError(
+            message = "${classDeclaration.qualifiedName?.asString()} is annotated with several meta-annotations " +
+                    "that declare different 'implements' interfaces (${
+                        metaDeclared.joinToString { it.qualifiedName?.asString().orEmpty() }
+                    }). Declare 'implements' on a @Builder annotation of the class to choose one.",
+            symbol = classDeclaration
+        )
     }
-    val declared = (annotation?.arguments?.firstOrNull { it.name?.asString() == "implements" }?.value as? KSType)
-        ?.declaration as? KSClassDeclaration
-    if (declared == null || declared.qualifiedName?.asString() in NOTHING_NAMES) return globalDefault
+    val declared = ownDeclared ?: metaDeclared.singleOrNull()
+    if (declared == null) return if (ownDeclared == null && metaDeclared.size > 1) null else globalDefault
 
     val problem = builderInterfaceProblem(declared)
     ensureOrAccumulate(problem == null) {

@@ -18,6 +18,7 @@ import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.symbol.KSTypeParameter
 import com.google.devtools.ksp.symbol.KSValueParameter
 import com.google.devtools.ksp.symbol.Variance
+import dev.sebvil.builderDslGen.validation.isBuilderAnnotated
 import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.BOOLEAN
 import com.squareup.kotlinpoet.BYTE
@@ -439,9 +440,7 @@ private fun classTypeOrNull(type: KSType, typeName: TypeName): PropertyType.Clas
 
 private fun KSType.builderClassOrNull(): KSClassDeclaration? {
     if (arguments.any { it.variance != Variance.INVARIANT }) return null
-    return (declaration as? KSClassDeclaration)?.takeIf { declaration ->
-        declaration.annotations.any { it.qualifiedName() == Builder::class.qualifiedName }
-    }
+    return (declaration as? KSClassDeclaration)?.takeIf { it.isBuilderAnnotated() }
 }
 
 private fun TypeName.substitute(substitutions: Map<String, TypeName>): TypeName {
