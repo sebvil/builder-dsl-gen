@@ -224,6 +224,12 @@ sealed interface PropertyType {
         private val typeArguments: List<TypeName>
             get() = (typeName as ParameterizedTypeName).typeArguments
 
+        val mapKeyType: TypeName
+            get() = typeArguments[0].withoutProjection()
+
+        val mapValueType: TypeName
+            get() = typeArguments[1].withoutProjection()
+
         val builderTypeName: TypeName
             get() {
                 val arguments = typeArguments.map { it.withoutProjection() }
@@ -314,7 +320,13 @@ private fun collectionTypeOrNull(typeName: TypeName): PropertyType.CollectionTyp
 }
 
 private fun PropertyType.CollectionType.withElementBuilder(type: KSType): PropertyType.CollectionType {
-    if (kind == CollectionKind.MAP || (isMutable && kind == CollectionKind.ITERABLE)) return this
+    if (kind == CollectionKind.MAP) {
+        val valueType = type.arguments.getOrNull(1)?.type?.resolve() ?: return this
+        if (valueType.isMarkedNullable) return this
+        val valueName = (typeName as ParameterizedTypeName).typeArguments[1].withoutProjection()
+        return copy(elementBuilder = builderTypeOrNull(valueType, valueName))
+    }
+    if (isMutable && kind == CollectionKind.ITERABLE) return this
     val elementType = type.arguments.singleOrNull()?.type?.resolve() ?: return this
     if (elementType.isMarkedNullable) return this
     val elementName = (typeName as ParameterizedTypeName).typeArguments.single().withoutProjection()

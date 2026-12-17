@@ -42,7 +42,6 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     private val properties = processedClassData.properties
 
     private val nestedBuilderClassName = getNestedBuilderClassName(builderClassName)
-    private val nestedBuilderType = nestedBuilderClassName.maybeParameterizedBy(typeArguments)
 
     private val constructorProperties = properties.filter { it.isRequired && !it.isDeferred }
 
@@ -59,6 +58,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     fun generate(): FileSpec {
         return FileSpec.builder(builderClassName).addKotlinDefaultImports().apply {
             addBuilderClass()
+            addMapScopeClasses()
             if (properties.any { it.isRequired }) addNestedBuilderClass()
             if (properties.none { it.isRequired }) addPopulateFromFunction()
             addToBuilderFunction()
@@ -142,7 +142,7 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
     }
 
     private fun pathOf(name: String, rootPath: Boolean): CodeBlock =
-        if (rootPath) CodeBlock.of("%S", "$className.$name") else CodeBlock.of("%P", "\$$PATH.$name")
+        if (rootPath) CodeBlock.of("%S", "$className.$name") else CodeBlock.of("%P", $$"$$$PATH.$$name")
 
     private fun TypeSpec.Builder.addDeferredProperty(property: ProcessedProperty, rootPath: Boolean) {
         val name = property.name
@@ -208,6 +208,12 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
             .map { it.name }.toMutableSet()
         properties.forEach { property ->
             val (name, propertyType, isRequired) = property
+            if (propertyType is PropertyType.CollectionType && propertyType.kind == CollectionKind.MAP) {
+                if (!(isRequired && propertyType.isNullable) && usedNames.add(name)) {
+                    addMapBlockFunction(name, propertyType)
+                }
+                return@forEach
+            }
             if (propertyType is PropertyType.CollectionType && propertyType.elementBuilder != null &&
                 !(isRequired && propertyType.isNullable)
             ) {
@@ -265,6 +271,62 @@ class BuilderDslGenerator(private val processedClassData: ProcessedClassData) {
                 .addStatement("builder.apply(buildAction)")
                 .build()
         )
+    }
+
+    private fun mapScopeClassName(property: String): ClassName =
+        ClassName(builderClassName.packageName, "$className${property.replaceFirstChar { it.uppercase() }}Scope")
+
+    private fun mapScopeType(property: String): TypeName =
+        mapScopeClassName(property).maybeParameterizedBy(typeArguments)
+
+    private fun TypeSpec.Builder.addMapBlockFunction(property: String, type: PropertyType.CollectionType) {
+        val entries = if (type.isNullable) CodeBlock.of(
+            "this.%N ?: %M<%T, %T>().also { this.%N = it }",
+            property, MemberName("kotlin.collections", type.kind.newMutableFunction),
+            type.mapKeyType, type.mapValueType, property,
+        ) else CodeBlock.of("this.%N", property)
+        addFunction(
+            FunSpec.builder(property)
+                .addParameter(buildActionParameter(mapScopeType(property)))
+                .addStatement("%T(%L).apply(buildAction)", mapScopeClassName(property), entries)
+                .build()
+        )
+    }
+
+    context(logger: KSPLogger)
+    private fun FileSpec.Builder.addMapScopeClasses() {
+        properties.forEach { (val name1 = name, val type = propertyType) ->
+            if (type !is PropertyType.CollectionType || type.kind != CollectionKind.MAP) return@forEach
+            val mapType = type.builderTypeName.copy(nullable = false)
+            val entry = singularName(name1)
+            val builder = type.elementBuilder
+            val function = FunSpec.builder(entry).addParameter("key", type.mapKeyType)
+            if (builder != null) {
+                val mandatory = builder.mandatoryParameters
+                function.addParameters(mandatory.map { [parameter, parameterType] ->
+                    ParameterSpec.builder(parameter, parameterType).build()
+                })
+                function.addParameter(buildActionParameter(builder.parameterizedBuilderName))
+                function.addStatement(
+                    "entries[key] = %T(%L).apply(buildAction).build()",
+                    builder.parameterizedBuilderName,
+                    mandatory.map { [parameter, _] -> CodeBlock.of("%N = %N", parameter, parameter) }.joinToCode(),
+                )
+            } else {
+                function.addParameter("value", type.mapValueType)
+                function.addStatement("entries[key] = value")
+            }
+            addType(
+                TypeSpec.classBuilder(mapScopeClassName(name1))
+                    .addTypeVariables(typeArguments)
+                    .addModifiers(visibility)
+                    .addOriginatingKSFile(processedClassData.containingFile!!)
+                    .primaryConstructor(FunSpec.constructorBuilder().addParameter("entries", mapType).build())
+                    .addProperty(PropertySpec.builder("entries", mapType, KModifier.PRIVATE).initializer("entries").build())
+                    .addFunction(function.build())
+                    .build()
+            )
+        }
     }
 
     /** Adds `member { ... }` for a `members` collection: builds an element and appends it. */
