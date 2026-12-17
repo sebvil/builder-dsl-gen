@@ -1,6 +1,6 @@
 import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import io.kotest.matchers.shouldBe
 
 val CollectionOfBuildersTest by testSuite {
@@ -61,7 +61,7 @@ data class Tag(val value: String = "")
 data class Groups(val tags: Set<Tag>, val categories: List<Tag>, val optionalMembers: List<Member>?)
 
 @Builder
-data class Player(@Required val name: String, val score: Int = 0)
+data class Player(@BuilderRequired val name: String, val score: Int = 0)
 
 @Builder
 data class Roster(val players: List<Player>)
@@ -70,4 +70,4 @@ data class Roster(val players: List<Player>)
 class VarargTeam(vararg val members: Member)
 
 @Builder
-data class RequiredTeam(@Required val members: List<Member>)
+data class RequiredTeam(@BuilderRequired val members: List<Member>)

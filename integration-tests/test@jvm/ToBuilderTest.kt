@@ -2,7 +2,7 @@ import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
 import dev.sebvil.builderDslGen.DefaultInt
 import dev.sebvil.builderDslGen.DefaultString
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import io.kotest.matchers.shouldBe
 import other.OtherPackageLeaf
 
@@ -270,7 +270,7 @@ data class AllPrimitives(
 data class NullableValues(@DefaultInt(42) val number: Int?, @DefaultString("default") val text: String?)
 
 @Builder
-data class MutableIterables(val optional: MutableIterable<Int>, @Required val required: MutableIterable<Int>)
+data class MutableIterables(val optional: MutableIterable<Int>, @BuilderRequired val required: MutableIterable<Int>)
 
 @Builder
 data class ProjectedCollections(val numbers: List<Number>, val byName: Map<String, Number>)
@@ -286,7 +286,7 @@ data class UsesOtherPackage(val leaf: OtherPackageLeaf, val maybeLeaf: OtherPack
 
 @Builder
 data class Mixed(
-    @Required val id: Int,
+    @BuilderRequired val id: Int,
     val name: String?,
     val count: Int,
     val tags: List<String>,

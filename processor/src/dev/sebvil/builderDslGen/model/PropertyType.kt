@@ -61,7 +61,7 @@ import dev.sebvil.builderDslGen.DefaultUByte
 import dev.sebvil.builderDslGen.DefaultUInt
 import dev.sebvil.builderDslGen.DefaultULong
 import dev.sebvil.builderDslGen.DefaultUShort
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import dev.sebvil.builderDslGen.validation.ProcessorError
 import kotlin.reflect.KClass
 import com.squareup.kotlinpoet.COLLECTION as KP_COLLECTION
@@ -456,14 +456,14 @@ private fun KSClassDeclaration.constructorParameters(): List<KSValueParameter> =
 @OptIn(KspExperimental::class)
 private fun KSClassDeclaration.hasRequiredProperties(visited: Set<KSClassDeclaration> = emptySet()): Boolean =
     constructorParameters().any {
-        it.isAnnotationPresent(Required::class) || it.isMandatoryEnum() || it.isMandatoryClass(visited + this) ||
+        it.isAnnotationPresent(BuilderRequired::class) || it.isMandatoryEnum() || it.isMandatoryClass(visited + this) ||
                 it.isMandatoryPlainClass()
     }
 
 @OptIn(KspExperimental::class)
 private fun KSValueParameter.isMandatoryParameter(owner: KSClassDeclaration): Boolean {
     if (isMandatoryEnum() || isMandatoryClass(visited = setOf(owner)) || isMandatoryPlainClass()) return true
-    if (!isAnnotationPresent(Required::class)) return false
+    if (!isAnnotationPresent(BuilderRequired::class)) return false
     if (hasDefaultValueAnnotation()) return false
     val type = type.resolve()
     val typeName = type.toTypeName()

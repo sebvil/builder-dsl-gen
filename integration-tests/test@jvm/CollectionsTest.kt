@@ -1,6 +1,6 @@
 import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import io.kotest.matchers.shouldBe
 
 val CollectionsTest by testSuite {
@@ -168,16 +168,16 @@ data class NullableCollections(val list: List<Int>?, val mutableList: MutableLis
 
 @Builder
 data class RequiredCollections(
-    @Required val list: List<String>,
-    @Required val set: Set<String>,
-    @Required val map: Map<String, Int>,
+    @BuilderRequired val list: List<String>,
+    @BuilderRequired val set: Set<String>,
+    @BuilderRequired val map: Map<String, Int>,
 )
 
 @Builder
-data class RequiredMutableCollection(@Required val list: MutableList<String>)
+data class RequiredMutableCollection(@BuilderRequired val list: MutableList<String>)
 
 @Builder
-data class RequiredNullableCollection(@Required val list: List<Int>?)
+data class RequiredNullableCollection(@BuilderRequired val list: List<Int>?)
 
 
 // Unsupported property types are skipped by the generator, so they need defaults.

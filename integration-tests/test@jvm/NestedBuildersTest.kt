@@ -2,7 +2,7 @@ import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
 import dev.sebvil.builderDslGen.DefaultInt
 import dev.sebvil.builderDslGen.DefaultString
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import io.kotest.matchers.shouldBe
 
 val NestedBuildersTest by testSuite {
@@ -160,13 +160,13 @@ data class OptionalNested(val leaf: Leaf)
 data class NullableNested(val leaf: Leaf?)
 
 @Builder
-data class RequiredNested(@Required val leaf: Leaf)
+data class RequiredNested(@BuilderRequired val leaf: Leaf)
 
 @Builder
-data class RequiredNullableNested(@Required val leaf: Leaf?)
+data class RequiredNullableNested(@BuilderRequired val leaf: Leaf?)
 
 @Builder
-data class RequiredPropertyLeaf(@Required @DefaultInt(0) val id: Int)
+data class RequiredPropertyLeaf(@BuilderRequired @DefaultInt(0) val id: Int)
 
 @Builder
 data class HasRequiredLeaf(val leaf: RequiredPropertyLeaf)
@@ -181,7 +181,7 @@ data class NullableRequiredLeaf(val leaf: RequiredPropertyLeaf?)
 data class NullableParent(val child: HasRequiredLeaf?)
 
 @Builder
-data class UnannotatedLeaf(@Required val id: Int, @Required val tags: List<String>)
+data class UnannotatedLeaf(@BuilderRequired val id: Int, @BuilderRequired val tags: List<String>)
 
 @Builder
 data class NullableUnannotatedLeaf(val leaf: UnannotatedLeaf?)

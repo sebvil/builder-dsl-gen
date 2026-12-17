@@ -1,6 +1,6 @@
 import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import io.kotest.matchers.shouldBe
 
 val VarargTest by testSuite {
@@ -51,7 +51,7 @@ class PrimitiveVararg(vararg val numbers: Int)
 class NullableVararg(vararg val values: String?)
 
 @Builder
-class RequiredVararg(@Required vararg val names: String)
+class RequiredVararg(@BuilderRequired vararg val names: String)
 
 @Builder
 class MixedVararg(val id: Int = 0, vararg val tags: String)

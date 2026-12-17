@@ -261,7 +261,7 @@ private val UNSUPPORTED_TYPE_DEFINITION = SourceFile.kotlin(
     name = "MyClass.kt",
     contents = """
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 
 @Builder
 data class MyClass<T>(val foo: T)
@@ -272,7 +272,7 @@ private val MISSING_CONSTRUCTOR_DEFINITION = SourceFile.kotlin(
     name = "MyClass.kt",
     contents = """
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 
 @Builder
 class MyClass
@@ -284,7 +284,7 @@ private val PRIVATE_CONSTRUCTOR_DEFINITION = SourceFile.kotlin(
     name = "MyClass.kt",
     contents = """
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 
 @Builder
 class MyClass private constructor(val foo: Int)
@@ -325,7 +325,7 @@ private val PRIVATE_CLASS_DEFINITION = SourceFile.kotlin(
     name = "MyClass.kt",
     contents = """
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 
 @Builder
 private class MyClass(val foo: Int)
@@ -336,7 +336,7 @@ private val PRIVATE_PROPERTY_DEFINITION = SourceFile.kotlin(
     name = "MyClass.kt",
     contents = """
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 
 @Builder
 class MyClass(private val foo: Int)
@@ -347,7 +347,7 @@ private val PROTECTED_PROPERTY_DEFINITION = SourceFile.kotlin(
     name = "MyClass.kt",
     contents = """
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 
 @Builder
 open class MyClass(protected val foo: Int)

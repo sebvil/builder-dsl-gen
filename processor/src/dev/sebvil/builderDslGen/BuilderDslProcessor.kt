@@ -35,7 +35,6 @@ import dev.sebvil.builderDslGen.validation.ProcessorError
 import dev.sebvil.builderDslGen.validation.validateAndGetConstructor
 import dev.sebvil.builderDslGen.validation.validateClassType
 import dev.sebvil.builderDslGen.validation.validateClassVisibility
-import kotlin.math.log
 
 class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogger) : SymbolProcessor {
     override val apiFeatures: ApiFeatures = buildApiFeatures {
@@ -141,7 +140,7 @@ class BuilderDslProcessor(val codeGenerator: CodeGenerator, val logger: KSPLogge
 
                     ProcessedProperty(
                         name = valueParameter.name!!.asString(),
-                        isRequired = valueParameter.isAnnotationPresent(Required::class) ||
+                        isRequired = valueParameter.isAnnotationPresent(BuilderRequired::class) ||
                                 (propertyType is PropertyType.BuilderType && propertyType.isMandatory) ||
                                 (propertyType is PropertyType.EnumType && propertyType.isMandatory) ||
                                 (propertyType is PropertyType.ClassType && propertyType.isMandatory),

@@ -1,7 +1,7 @@
 import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
 import dev.sebvil.builderDslGen.DefaultEnum
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import io.kotest.matchers.shouldBe
 import other.OtherPackageColor
 import other.OtherPackageHolder
@@ -157,8 +157,8 @@ data class EnumDefaults(
     @DefaultEnum("GREEN") val color: Color,
     @DefaultEnum("BLUE") val nullableWithDefault: Color?,
     val nullable: Color?,
-    @Required @DefaultEnum("RED") val required: Color,
-    @Required val requiredNullable: Color? = null,
+    @BuilderRequired @DefaultEnum("RED") val required: Color,
+    @BuilderRequired val requiredNullable: Color? = null,
 )
 
 @Builder

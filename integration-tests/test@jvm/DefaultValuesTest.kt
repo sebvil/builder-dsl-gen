@@ -13,7 +13,7 @@ import dev.sebvil.builderDslGen.DefaultUByte
 import dev.sebvil.builderDslGen.DefaultUInt
 import dev.sebvil.builderDslGen.DefaultULong
 import dev.sebvil.builderDslGen.DefaultUShort
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import io.kotest.matchers.shouldBe
 
 val DefaultValuesTest by testSuite {
@@ -178,7 +178,7 @@ data class NullableDefaults(
 
 
 @Builder
-data class DefaultAnnotationForRequiredProperty(@Required @DefaultInt(42) val requiredInt: Int)
+data class DefaultAnnotationForRequiredProperty(@BuilderRequired @DefaultInt(42) val requiredInt: Int)
 
 @Builder
 data class DefaultSpecialDecimals(

@@ -15,7 +15,7 @@ val RequiredAnnotationProcessorTest by testSuite {
         "builder" to MAIN_DEF_BUILDER,
         "dsl" to MAIN_DEF_DSL
     ).forEach { [builderType, source] ->
-        test("@Required properties are immutable when using $builderType") {
+        test("@BuilderRequired properties are immutable when using $builderType") {
             val result = kotlinCompilation().apply {
                 sources = listOf(DATA_CLASS_DEFINITION, source)
             }.compile()
@@ -34,10 +34,10 @@ private val DATA_CLASS_DEFINITION = SourceFile.kotlin(
     name = "MyClass.kt",
     contents = """
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 
 @Builder
-data class MyClass(@Required val foo: Int)
+data class MyClass(@BuilderRequired val foo: Int)
     """.trimIndent()
 )
 

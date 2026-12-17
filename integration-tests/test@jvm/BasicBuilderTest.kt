@@ -1,6 +1,6 @@
 import de.infix.testBalloon.framework.core.testSuite
 import dev.sebvil.builderDslGen.Builder
-import dev.sebvil.builderDslGen.Required
+import dev.sebvil.builderDslGen.BuilderRequired
 import io.kotest.matchers.shouldBe
 
 val BasicBuilderTest by testSuite {
@@ -76,6 +76,6 @@ data class BasicClass(
 
 @Builder
 data class RequiredFieldClass(
-    @Required val intProperty: Int,
+    @BuilderRequired val intProperty: Int,
     val stringProperty: String,
 )
