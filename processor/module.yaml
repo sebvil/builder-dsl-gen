@@ -3,8 +3,10 @@ product:
   platforms: [ jvm, android ]
 
 apply:
+  - //templates/kotlin.module-template.yaml
   - //templates/tests.module-template.yaml
   - //templates/ksp.module-template.yaml
+  - //templates/publish.module-template.yaml
 
 dependencies:
   - //annotations

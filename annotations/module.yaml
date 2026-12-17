@@ -1,3 +1,7 @@
 product:
   type: kmp/lib
   platforms: [ jvm, android ]
+
+
+apply: 
+  - //templates/publish.module-template.yaml

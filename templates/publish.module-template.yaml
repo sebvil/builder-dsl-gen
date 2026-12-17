@@ -1,0 +1,9 @@
+settings:
+  publishing:
+    enabled: true
+    group: dev.sebvil.builderDslGen
+    version: 0.1.0-SNAPSHOT
+
+repositories:
+  - url: mavenLocal
+    publish: true
